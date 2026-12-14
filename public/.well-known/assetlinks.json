@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.vichen.agenda",
+      "sha256_cert_fingerprints": [
+        "55:81:D4:88:E3:83:8C:9C:68:A2:0C:0B:79:EB:8E:99:A5:B6:68:58:9D:DA:25:5B:23:B8:DA:8E:36:AA:C2:62"
+      ]
+    }
+  }
+]

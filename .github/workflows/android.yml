@@ -82,7 +82,7 @@ jobs:
       - name: Avisarle a la web qué app es la suya (assetlinks)
         run: |
           python3 scripts/assetlinks.py "$HUELLA"
-          if ! git diff --quiet -- public/.well-known/assetlinks.json; then
+          if [ -n "$(git status --porcelain -- public/.well-known/assetlinks.json)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add public/.well-known/assetlinks.json
