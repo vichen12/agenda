@@ -18,7 +18,26 @@ export function RegistrarSw() {
       window.dispatchEvent(new Event("agenda:instalable"));
     };
     window.addEventListener("beforeinstallprompt", guardar);
-    return () => window.removeEventListener("beforeinstallprompt", guardar);
+
+    // Algunas plataformas agregan una insignia fija abajo a la derecha (la de Netlify). No se toca:
+    // solo se levanta nuestra barra para que ningún botón quede debajo.
+    const mirar = () => {
+      const hay = [...document.body.children].some((el) => {
+        if (el.id === "__next" || el.tagName === "SCRIPT" || el.tagName === "NEXT-ROUTE-ANNOUNCER") return false;
+        if (!/netlify/i.test(el.textContent ?? "") && !/netlify/i.test(el.id + " " + el.className)) return false;
+        const r = el.getBoundingClientRect();
+        return r.height > 0 && r.bottom > window.innerHeight - 120;
+      });
+      document.documentElement.classList.toggle("con-insignia", hay);
+    };
+    const obs = new MutationObserver(() => requestAnimationFrame(mirar));
+    obs.observe(document.body, { childList: true, subtree: false });
+    const t = setTimeout(mirar, 1500);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", guardar);
+      obs.disconnect();
+      clearTimeout(t);
+    };
   }, []);
   return null;
 }

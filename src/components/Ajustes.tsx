@@ -11,6 +11,7 @@ import {
   Loader2,
   LogOut,
   Plus,
+  RefreshCw,
   Repeat,
   Smartphone,
   Sparkles,
@@ -218,11 +219,12 @@ export function Ajustes(p: {
     setPush("apagado");
   }
 
-  async function nuevaConexion(alcance: "claude" | "widget") {
+  async function nuevaConexion(alcance: "claude" | "widget", reemplazar = false) {
     setError(null);
     const r = await crearConexion(
       alcance === "claude" ? "Claude" : "Widget",
       alcance,
+      reemplazar,
     );
     if (!r.ok) return setError(r.error);
     setToken({ alcance, valor: r.data!.token });
@@ -512,23 +514,34 @@ export function Ajustes(p: {
         ayuda="El widget muestra lo de hoy y mañana en la pantalla de inicio. Esta dirección solo sirve para leer."
       >
         {token?.alcance === "widget" ? (
-          <div className="space-y-2">
+          <div className="space-y-3">
             <p className="text-sm">
               Copiá esta dirección ahora: no se vuelve a mostrar.
             </p>
             <Copiable texto={`${p.base}/api/widget?t=${token.valor}`} />
+            <p className="text-xs leading-relaxed text-suave">
+              Si la mostraste en una captura o se la pasaste a alguien, tocá «Cambiar dirección»: la vieja deja de andar.
+            </p>
+            <button className="boton w-full" onClick={() => nuevaConexion("widget", true)}>
+              <RefreshCw className="h-4 w-4" /> Cambiar dirección
+            </button>
           </div>
         ) : widgets.length ? (
-          <div className="flex items-center justify-between gap-3">
+          <div className="space-y-3">
             <div className="text-sm font-medium">Widget conectado</div>
-            <button
-              className="boton boton-peligro"
-              onClick={() =>
-                widgets.forEach((c) => hacer(() => revocarConexion(c.id)))
-              }
-            >
-              Desconectar
-            </button>
+            <div className="flex gap-2">
+              <button className="boton flex-1" onClick={() => nuevaConexion("widget", true)}>
+                <RefreshCw className="h-4 w-4" /> Cambiar dirección
+              </button>
+              <button
+                className="boton boton-peligro flex-1"
+                onClick={() =>
+                  widgets.forEach((c) => hacer(() => revocarConexion(c.id)))
+                }
+              >
+                Desconectar
+              </button>
+            </div>
           </div>
         ) : (
           <button

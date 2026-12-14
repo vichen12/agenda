@@ -6,6 +6,7 @@ import { CalendarCheck2, Mic, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LineaStoka } from "./LineaStoka";
+import { BotonDescargar } from "./BotonDescargar";
 import { AJUSTES, ASISTENTE, HABLAR, SECCIONES, activa, type Seccion } from "./secciones";
 
 export function Marca({ tamano = 36 }: { tamano?: number }) {
@@ -47,11 +48,12 @@ export function Barra() {
               <LineaStoka porDefecto="Tu día, tu semana y STOKA juntos" />
             </span>
           </Link>
+          <BotonDescargar />
           <Link
             href={AJUSTES.href}
             aria-label="Ajustes"
             aria-current={enAjustes ? "page" : undefined}
-            className={`boton-redondo ml-auto ${enAjustes ? "!border-transparent !bg-hundido !text-tinta" : ""}`}
+            className={`boton-redondo ${enAjustes ? "!border-transparent !bg-hundido !text-tinta" : ""}`}
           >
             <Settings2 className="h-5 w-5" />
           </Link>
@@ -59,7 +61,7 @@ export function Barra() {
       </header>
 
       {/* ── Celular: barra de cinco ───────────────────────────────────── */}
-      <nav aria-label="Secciones" className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 lg:hidden">
+      <nav aria-label="Secciones" className="fixed inset-x-3 bottom-[calc(max(12px,env(safe-area-inset-bottom))+var(--extra-abajo))] z-40 transition-[bottom] lg:hidden">
         <div className="relative mx-auto grid h-[68px] max-w-xl grid-cols-5 items-center rounded-[26px] border border-linea bg-white/[.97] px-1.5 shadow-[0_20px_50px_-22px_rgba(15,16,32,.5)]">
           <Pestana s={hoy} on={activa(ruta, hoy.href)} />
           <Pestana s={semana} on={activa(ruta, semana.href)} />

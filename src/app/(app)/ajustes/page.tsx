@@ -41,10 +41,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   return (
     <>
       <Encabezado href="/ajustes" titulo="Ajustes" bajada="Agendas, rutina, avisos y conexiones" />
-      <Diagnostico problemas={problemas} completo={false} />
       <div className="mb-4">
         <Instalar />
       </div>
+      <Diagnostico problemas={problemas} completo={false} />
       <Ajustes
         base={`${proto}://${host}`}
         email={email}

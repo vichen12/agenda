@@ -323,11 +323,16 @@ export async function guardarPrefs(p: { dia_desde?: string; dia_hasta?: string; 
 
 // ───────────── conexiones (Claude y widget)
 
-export async function crearConexion(nombre: string, alcance: "claude" | "widget"): Promise<Res<{ token: string }>> {
+export async function crearConexion(nombre: string, alcance: "claude" | "widget", reemplazar = false): Promise<Res<{ token: string }>> {
   try {
     const n = z.string().trim().min(1).max(60).parse(nombre);
     const a = z.enum(["claude", "widget"]).parse(alcance);
     const { sb, userId } = await conSesion();
+    // «Cambiar dirección»: la vieja deja de andar en el acto.
+    if (reemplazar) {
+      const { error } = await sb.from("conexiones").update({ revocada: true }).eq("user_id", userId).eq("alcance", a).eq("revocada", false);
+      if (error) throw new Error(error.message);
+    }
     const token = nuevoToken(a === "claude" ? "cl" : "wg");
     const { error } = await sb.from("conexiones").insert({ user_id: userId, nombre: n, alcance: a, token_hash: hashToken(token) });
     if (error) throw new Error(error.message);
