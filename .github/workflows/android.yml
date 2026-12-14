@@ -1,0 +1,99 @@
+# Arma la app de Android (agenda.apk) y la publica como descarga en Releases.
+# La clave de firma nunca está en el repositorio: si existe el secreto ANDROID_KEYSTORE_B64 se usa ese;
+# si no, se genera una clave nueva en cada armado (sirve igual, pero para actualizar hay que desinstalar antes).
+name: App de Android
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+      - "scripts/assetlinks.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: false
+
+jobs:
+  armar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Clave de firma
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/firma"
+          ks="$RUNNER_TEMP/firma/agenda.jks"
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$ks"
+            pass="$KEYSTORE_PASS"
+            echo "Uso la clave guardada en los secretos."
+          else
+            pass="$(openssl rand -hex 24)"
+            keytool -genkeypair -v -keystore "$ks" -alias agenda -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$pass" -keypass "$pass" -dname "CN=Agenda de Vichen, O=Agenda, C=AR" >/dev/null 2>&1
+            echo "Clave nueva generada para este armado."
+          fi
+          echo "::add-mask::$pass"
+          echo "AGENDA_KEYSTORE=$ks" >> "$GITHUB_ENV"
+          echo "AGENDA_KEYSTORE_PASS=$pass" >> "$GITHUB_ENV"
+          huella="$(keytool -list -v -keystore "$ks" -alias agenda -storepass "$pass" | sed -n 's/.*SHA256: *//p' | head -1)"
+          echo "HUELLA=$huella" >> "$GITHUB_ENV"
+          echo "Huella SHA-256: $huella"
+
+      - name: Armar el APK
+        run: |
+          set -o pipefail
+          gradle -p android assembleRelease --stacktrace --no-daemon 2>&1 | tee build.log
+
+      - name: Publicar la descarga
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk agenda.apk
+          tag="android-v${GITHUB_RUN_NUMBER}"
+          cat > notas.md <<NOTAS
+          App de Android de la agenda, con widget para la pantalla de inicio.
+
+          Descarga directa: https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/agenda.apk
+
+          Huella SHA-256 de la firma: ${HUELLA}
+          NOTAS
+          gh release create "$tag" agenda.apk --title "Agenda para Android (${GITHUB_RUN_NUMBER})" --notes-file notas.md --latest
+
+      - name: Avisarle a la web qué app es la suya (assetlinks)
+        run: |
+          python3 scripts/assetlinks.py "$HUELLA"
+          if ! git diff --quiet -- public/.well-known/assetlinks.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add public/.well-known/assetlinks.json
+            git commit -m "Huella de la app de Android ${GITHUB_RUN_NUMBER}"
+            for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
+          fi
+
+      - name: Si falló, dejar el registro para revisarlo
+        if: failure()
+        run: |
+          [ -f build.log ] || echo "Falló antes de armar." > build.log
+          tail -c 900000 build.log > registro-android.txt
+          gh release create "android-error-${GITHUB_RUN_NUMBER}" registro-android.txt --prerelease \
+            --title "Error armando Android (${GITHUB_RUN_NUMBER})" --notes "Registro del armado que falló." || true

@@ -516,7 +516,7 @@ export function Ajustes(p: {
         titulo="Widget"
         tono="gris"
         icono={Smartphone}
-        ayuda="El widget muestra lo de hoy y mañana en la pantalla de inicio. Esta dirección solo sirve para leer."
+        ayuda="El widget muestra hoy y los próximos días en la pantalla de inicio. Esta dirección solo sirve para leer."
       >
         {token?.alcance === "widget" ? (
           <div className="space-y-3">
@@ -524,6 +524,12 @@ export function Ajustes(p: {
               Copiá esta dirección ahora: no se vuelve a mostrar.
             </p>
             <Copiable texto={`${p.base}/api/widget?t=${token.valor}`} />
+            <a
+              href={`intent://conectar?d=${encodeURIComponent(`${p.base}/api/widget?t=${token.valor}`)}#Intent;scheme=agendavichen;package=com.vichen.agenda;S.browser_fallback_url=${encodeURIComponent(APK)};end`}
+              className="boton boton-primario w-full"
+            >
+              <Smartphone className="h-4 w-4" /> Conectar con la app de Android
+            </a>
             <p className="text-xs leading-relaxed text-suave">
               Si la mostraste en una captura o se la pasaste a alguien, tocá «Cambiar dirección»: la vieja deja de andar.
             </p>
@@ -604,7 +610,7 @@ export function Ajustes(p: {
         titulo="App de Android con widget"
         tono="verde"
         icono={Smartphone}
-        ayuda="La agenda como app de Android, con un widget para la pantalla de inicio que muestra hoy y mañana."
+        ayuda="La agenda como app de Android, con un widget para la pantalla de inicio que muestra hoy y los próximos días, con horario."
       >
         <a href={APK} className="boton boton-primario w-full !h-12">
           <Download className="h-[18px] w-[18px]" /> Descargar app de Android
@@ -617,7 +623,10 @@ export function Ajustes(p: {
             <b>2.</b> Abrí la app y entrá con tu mail, como acá.
           </li>
           <li>
-            <b>3.</b> Para el widget: mantené apretada la pantalla de inicio → <b>Widgets</b> → <b>Agenda</b>. Te pide la dirección del widget: creala o cambiala acá abajo en <b>Widget</b> y pegala.
+            <b>3.</b> Para conectar el widget: en la app, en <b>Ajustes → Widget</b>, tocá <b>Cambiar dirección</b> (o <b>Crear</b>) y después <b>Conectar con la app de Android</b>.
+          </li>
+          <li>
+            <b>4.</b> Mantené apretada la pantalla de inicio → <b>Widgets</b> → <b>Agenda</b> y arrastralo donde quieras.
           </li>
         </ol>
       </Seccion>

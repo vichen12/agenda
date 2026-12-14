@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/fondo"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <ImageView
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/marca"
+            android:padding="11dp"
+            android:src="@drawable/ic_calendario"
+            android:importantForAccessibility="no" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:fontFamily="sans-serif-medium"
+            android:text="Conectá el widget"
+            android:textColor="@color/tinta"
+            android:textSize="26sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:lineSpacingExtra="3dp"
+            android:text="Lo más fácil: abrí la agenda, andá a Ajustes → Widget, tocá «Crear dirección» (o «Cambiar dirección») y después «Conectar con la app de Android». Se conecta solo."
+            android:textColor="@color/suave"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/abrir"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/boton_primario"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:text="Abrir Ajustes de la agenda"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:text="O pegá acá la dirección del widget:"
+            android:textColor="@color/suave"
+            android:textSize="14sp" />
+
+        <EditText
+            android:id="@+id/campo"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/campo"
+            android:hint="https://…/api/widget?t=…"
+            android:importantForAutofill="no"
+            android:inputType="textUri"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:singleLine="true"
+            android:textColor="@color/tinta"
+            android:textColorHint="@color/tenue"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/error"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="#DC2626"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/guardar"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/campo"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:text="Conectar"
+            android:textColor="@color/acento_hondo"
+            android:textSize="16sp" />
+    </LinearLayout>
+</ScrollView>

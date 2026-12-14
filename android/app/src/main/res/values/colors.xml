@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Los colores de la agenda (estética Kinora). -->
+    <color name="fondo">#FBFBFD</color>
+    <color name="tarjeta">#FFFFFF</color>
+    <color name="tinta">#0F1022</color>
+    <color name="suave">#677082</color>
+    <color name="tenue">#8A90A2</color>
+    <color name="linea">#E4E6EE</color>
+    <color name="hundido">#F3F4F9</color>
+    <color name="acento">#5B5BF6</color>
+    <color name="acento_hondo">#4646D9</color>
+    <color name="acento_suave">#EEEFFE</color>
+</resources>

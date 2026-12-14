@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/fondo_widget"
+    android:orientation="vertical"
+    android:paddingStart="16dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="6dp">
+
+    <LinearLayout
+        android:tag="cabeza"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:background="@drawable/marca"
+            android:padding="5dp"
+            android:src="@drawable/ic_calendario"
+            android:importantForAccessibility="no" />
+
+        <TextView
+            android:tag="titulo"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:text="Hoy"
+            android:textColor="@color/tinta"
+            android:textSize="17sp" />
+
+        <ImageView
+            android:tag="refrescar"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="@drawable/boton_redondo"
+            android:contentDescription="Actualizar"
+            android:padding="8dp"
+            android:src="@drawable/ic_refrescar" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="6dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingEnd="6dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium"
+            android:paddingTop="10dp" android:paddingBottom="3dp" android:textAllCaps="true" android:letterSpacing="0.06"
+            android:text="Hoy · 2" android:textColor="@color/tenue" android:textSize="11sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/fondo_ahora"
+            android:gravity="center_vertical" android:minHeight="38dp" android:orientation="horizontal"
+            android:paddingStart="8dp" android:paddingTop="5dp" android:paddingEnd="8dp" android:paddingBottom="5dp">
+            <ImageView android:layout_width="8dp" android:layout_height="8dp" android:src="@drawable/punto" android:tint="#5B5BF6" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp"
+                android:minWidth="44dp" android:text="10:00" android:textColor="@color/acento_hondo" android:textSize="13sp" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp"
+                android:layout_weight="1" android:orientation="vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1"
+                    android:text="Reunión con el equipo" android:textColor="@color/tinta" android:textSize="15sp" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1"
+                    android:text="10:00 a 11:00 · STOKA" android:textColor="@color/tenue" android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_vertical" android:minHeight="38dp" android:orientation="horizontal"
+            android:paddingStart="8dp" android:paddingTop="5dp" android:paddingEnd="8dp" android:paddingBottom="5dp">
+            <ImageView android:layout_width="8dp" android:layout_height="8dp" android:src="@drawable/punto" android:tint="#10B981" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp"
+                android:minWidth="44dp" android:text="18:30" android:textColor="@color/suave" android:textSize="13sp" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp"
+                android:layout_weight="1" android:orientation="vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1"
+                    android:text="Gimnasio" android:textColor="@color/tinta" android:textSize="15sp" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1"
+                    android:text="18:30 a 19:30 · Personal" android:textColor="@color/tenue" android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium"
+            android:paddingTop="10dp" android:paddingBottom="3dp" android:textAllCaps="true" android:letterSpacing="0.06"
+            android:text="Mañana · 1" android:textColor="@color/tenue" android:textSize="11sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_vertical" android:minHeight="38dp" android:orientation="horizontal"
+            android:paddingStart="8dp" android:paddingTop="5dp" android:paddingEnd="8dp" android:paddingBottom="5dp">
+            <ImageView android:layout_width="8dp" android:layout_height="8dp" android:src="@drawable/punto" android:tint="#F59E0B" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp"
+                android:minWidth="44dp" android:text="09:00" android:textColor="@color/suave" android:textSize="13sp" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp"
+                android:layout_weight="1" android:orientation="vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1"
+                    android:text="Llamar al contador" android:textColor="@color/tinta" android:textSize="15sp" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1"
+                    android:text="9:00 a 9:30 · Personal" android:textColor="@color/tenue" android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
