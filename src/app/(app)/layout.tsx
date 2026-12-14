@@ -12,8 +12,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (problemas.some((p) => p.grave)) return <Diagnostico problemas={problemas} completo />;
   return (
     <>
-      <main className="pb-barra pt-seguro mx-auto max-w-lg px-4">{children}</main>
       <Barra />
+      <div className="lg:pl-[268px]">
+        <main className="pb-barra mx-auto max-w-xl px-4 sm:px-6 lg:max-w-3xl lg:px-10">{children}</main>
+      </div>
       <Suspense>
         <Voz />
       </Suspense>

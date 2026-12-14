@@ -36,7 +36,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   if (q.stoka === "error" && q.error) stoka = { ...stoka, error: q.error.slice(0, 200) };
   return (
     <>
-      <Encabezado arriba="Ajustes" titulo="Tu agenda" />
+      <Encabezado href="/ajustes" titulo="Ajustes" bajada="Agendas, rutina, avisos y conexiones" />
       <Diagnostico problemas={problemas} completo={false} />
       <Ajustes
         base={`${proto}://${host}`}

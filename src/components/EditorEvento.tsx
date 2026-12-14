@@ -128,18 +128,18 @@ export function EditorEvento({ abierto, onCerrar, calendarios, item, dia }: Edit
           <input type="date" className="campo col-span-2" value={fecha} onChange={(e) => setFecha(e.target.value)} />
           {!todoElDia && (
             <>
-              <label className="text-xs text-suave">
+              <label className="text-[13px] font-medium text-tinta">
                 Desde
-                <input type="time" className="campo mt-1" value={desde} onChange={(e) => setDesde(e.target.value)} />
+                <input type="time" className="campo mt-2" value={desde} onChange={(e) => setDesde(e.target.value)} />
               </label>
-              <label className="text-xs text-suave">
+              <label className="text-[13px] font-medium text-tinta">
                 Hasta
-                <input type="time" className="campo mt-1" value={hasta} onChange={(e) => setHasta(e.target.value)} />
+                <input type="time" className="campo mt-2" value={hasta} onChange={(e) => setHasta(e.target.value)} />
               </label>
             </>
           )}
         </div>
-        <label className="flex items-center justify-between rounded-2xl bg-hundido px-4 py-3">
+        <label className="flex min-h-[46px] items-center justify-between rounded-2xl border border-linea bg-hundido/55 px-4">
           <span>Todo el día</span>
           <input type="checkbox" className="h-5 w-5 accent-[var(--color-acento)]" checked={todoElDia} onChange={(e) => setTodoElDia(e.target.checked)} />
         </label>
@@ -178,7 +178,7 @@ export function EditorEvento({ abierto, onCerrar, calendarios, item, dia }: Edit
         {error && <p className="text-sm text-peligro">{error}</p>}
         <div className="flex gap-2">
           {item && (
-            <button className="boton boton-suave text-peligro" onClick={borrar} disabled={guardando} aria-label="Borrar">
+            <button className="boton boton-peligro !w-11 !px-0" onClick={borrar} disabled={guardando} aria-label="Borrar">
               <Trash2 className="h-4 w-4" />
             </button>
           )}

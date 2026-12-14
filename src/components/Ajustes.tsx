@@ -18,6 +18,7 @@ import {
   salir,
 } from "@/app/acciones";
 import type { Calendario, Preferencias, RutinaFila, TipoRutina } from "@/lib/tipos";
+import { Chip, type Tono } from "./Chip";
 import { Hoja } from "./Hoja";
 
 const COLORES = ["#ea580c", "#2563eb", "#7c3aed", "#db2777", "#059669", "#ca8a04", "#0891b2", "#57534e"];
@@ -37,14 +38,17 @@ interface Conexion {
   last_used_at: string | null;
 }
 
-function Seccion({ titulo, icono: Icono, children, ayuda }: { titulo: string; icono: typeof Bell; children: React.ReactNode; ayuda?: string }) {
+function Seccion({ titulo, icono: Icono, tono, children, ayuda }: { titulo: string; icono: typeof Bell; tono: Tono; children: React.ReactNode; ayuda?: string }) {
   return (
-    <section>
-      <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-tenue">
-        <Icono className="h-4 w-4" /> {titulo}
-      </h2>
-      <div className="tarjeta p-4">{children}</div>
-      {ayuda && <p className="mt-2 px-1 text-xs leading-relaxed text-tenue">{ayuda}</p>}
+    <section className="anim-entrar tarjeta p-5 sm:p-7">
+      <div className="mb-5 flex items-start gap-3.5">
+        <Chip Icono={Icono} tono={tono} />
+        <div className="min-w-0 pt-0.5">
+          <h2 className="text-[19px] font-semibold leading-tight tracking-[-0.02em]">{titulo}</h2>
+          {ayuda && <p className="mt-1 text-[13.5px] leading-relaxed text-suave">{ayuda}</p>}
+        </div>
+      </div>
+      {children}
     </section>
   );
 }
@@ -58,7 +62,7 @@ function Copiable({ texto }: { texto: string }) {
         setOk(true);
         setTimeout(() => setOk(false), 1500);
       }}
-      className="flex w-full items-center gap-2 rounded-xl bg-hundido px-3 py-2.5 text-left font-mono text-xs"
+      className="flex w-full items-center gap-2 rounded-2xl border border-linea bg-hundido/55 px-4 py-3 text-left font-mono text-xs transition-colors hover:border-acento"
     >
       <span className="min-w-0 flex-1 break-all">{texto}</span>
       {ok ? <Check className="h-4 w-4 shrink-0 text-ok" /> : <Copy className="h-4 w-4 shrink-0 text-suave" />}
@@ -160,16 +164,18 @@ export function Ajustes(p: {
   const widgets = p.conexiones.filter((c) => c.alcance === "widget");
 
   return (
-    <div className="space-y-7">
-      {error && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-peligro dark:bg-red-950/40">{error}</p>}
-      {p.stokaRecien && <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-ok dark:bg-emerald-950/40">STOKA quedó conectado: tus reuniones ya aparecen en la agenda.</p>}
-      {p.stoka.error && !p.stokaRecien && <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">STOKA: {p.stoka.error}</p>}
+    <div className="space-y-4">
+      {error && <p className="aviso aviso-error">{error}</p>}
+      {p.stokaRecien && <p className="aviso aviso-ok">STOKA quedó conectado: tus reuniones ya aparecen en la agenda.</p>}
+      {p.stoka.error && !p.stokaRecien && <p className="aviso aviso-alerta">STOKA: {p.stoka.error}</p>}
 
-      <Seccion titulo="Tus agendas" icono={CalendarPlus} ayuda="Las agendas con link .ics (Google Calendar, la de otro emprendimiento) se actualizan solas cada 5 minutos y son solo para ver.">
+      <Seccion titulo="Tus agendas" tono="violeta" icono={CalendarPlus} ayuda="Las agendas con link .ics (Google Calendar, la de otro emprendimiento) se actualizan solas cada 5 minutos y son solo para ver.">
         <ul className="divide-y divide-linea">
           {p.calendarios.map((c) => (
             <li key={c.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-              <span className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: c.color }} />
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl" style={{ background: `color-mix(in srgb, ${c.color} 12%, white)` }}>
+                <span className="h-3 w-3 rounded-full" style={{ background: c.color }} />
+              </span>
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{c.nombre}</div>
                 <div className="text-xs text-suave">
@@ -181,7 +187,7 @@ export function Ajustes(p: {
                       Desconectar
                     </button>
                   ) : (
-                    <a href="/api/stoka/conectar" className="rounded-full bg-acento px-3 py-1.5 text-xs font-semibold text-white">
+                    <a href="/api/stoka/conectar" className="inline-flex h-8 items-center rounded-xl px-3 text-xs font-semibold text-white shadow-[0_8px_18px_-8px_rgba(91,91,246,.9)]" style={{ background: "var(--degradado)" }}>
                       Conectar
                     </a>
                   )
@@ -207,7 +213,7 @@ export function Ajustes(p: {
         </button>
       </Seccion>
 
-      <Seccion titulo="Tu rutina fija" icono={Repeat} ayuda="Lo que se repite cada semana. Lo protegido no lo pisa nadie: ni Claude cuando arma tu semana.">
+      <Seccion titulo="Tu rutina fija" tono="verde" icono={Repeat} ayuda="Lo que se repite cada semana. Lo protegido no lo pisa nadie: ni Claude cuando arma tu semana.">
         {p.rutina.length === 0 ? (
           <p className="text-sm text-suave">Todavía nada. Sumá tus horarios de facultad, trabajo y descanso.</p>
         ) : (
@@ -233,7 +239,7 @@ export function Ajustes(p: {
         </button>
       </Seccion>
 
-      <Seccion titulo="Horario para planear" icono={Sparkles} ayuda="Claude solo te pone pendientes dentro de este horario.">
+      <Seccion titulo="Horario para planear" tono="ambar" icono={Sparkles} ayuda="Claude solo te pone pendientes dentro de este horario.">
         <div className="flex items-center gap-3">
           <input type="time" className="campo" defaultValue={p.prefs.dia_desde.slice(0, 5)} onBlur={(e) => hacer(() => guardarPrefs({ dia_desde: e.target.value }))} />
           <span className="text-suave">a</span>
@@ -242,7 +248,7 @@ export function Ajustes(p: {
         {!p.claude && <p className="mt-3 text-sm text-peligro">Falta la clave de Claude: la voz y «Armar mi semana» no andan todavía.</p>}
       </Seccion>
 
-      <Seccion titulo="Avisos" icono={Bell} ayuda="En iPhone, los avisos andan con la agenda agregada a la pantalla de inicio (Compartir → Agregar a inicio).">
+      <Seccion titulo="Avisos" tono="rosa" icono={Bell} ayuda="En iPhone, los avisos andan con la agenda agregada a la pantalla de inicio (Compartir → Agregar a inicio).">
         <div className="flex items-center justify-between gap-3">
           <div>
             <div className="font-medium">En este dispositivo</div>
@@ -277,7 +283,7 @@ export function Ajustes(p: {
       </Seccion>
 
       <Seccion
-        titulo="Hablar con Claude"
+        titulo="Hablar con Claude" tono="azul"
         icono={Link2}
         ayuda="Con esta conexión le decís a Claude (en Claude Duet o en claude.ai) «tengo esto el jueves» o «¿cuándo estoy libre?» y lo carga o te contesta. En Claude: Ajustes → Conectores → Agregar conector personalizado, y pegás la dirección. Es secreta: no la compartas."
       >
@@ -292,7 +298,7 @@ export function Ajustes(p: {
               <div className="font-medium">Conectado</div>
               <div className="text-xs text-suave">{claudes[0].last_used_at ? `Usado ${new Date(claudes[0].last_used_at).toLocaleDateString("es-AR")}` : "Todavía sin usar"}</div>
             </div>
-            <button className="boton boton-suave text-peligro" onClick={() => confirm("¿Desconectar a Claude?") && claudes.forEach((c) => hacer(() => revocarConexion(c.id)))}>
+            <button className="boton boton-peligro" onClick={() => confirm("¿Desconectar a Claude?") && claudes.forEach((c) => hacer(() => revocarConexion(c.id)))}>
               Desconectar
             </button>
           </div>
@@ -303,7 +309,7 @@ export function Ajustes(p: {
         )}
       </Seccion>
 
-      <Seccion titulo="Widget" icono={Smartphone} ayuda="El widget muestra lo de hoy y mañana en la pantalla de inicio. Esta dirección solo sirve para leer.">
+      <Seccion titulo="Widget" tono="gris" icono={Smartphone} ayuda="El widget muestra lo de hoy y mañana en la pantalla de inicio. Esta dirección solo sirve para leer.">
         {token?.alcance === "widget" ? (
           <div className="space-y-2">
             <p className="text-sm">Copiá esta dirección ahora: no se vuelve a mostrar.</p>
@@ -312,7 +318,7 @@ export function Ajustes(p: {
         ) : widgets.length ? (
           <div className="flex items-center justify-between gap-3">
             <div className="text-sm font-medium">Widget conectado</div>
-            <button className="boton boton-suave text-peligro" onClick={() => widgets.forEach((c) => hacer(() => revocarConexion(c.id)))}>
+            <button className="boton boton-peligro" onClick={() => widgets.forEach((c) => hacer(() => revocarConexion(c.id)))}>
               Desconectar
             </button>
           </div>
@@ -323,10 +329,16 @@ export function Ajustes(p: {
         )}
       </Seccion>
 
-      <section className="flex items-center justify-between px-1 text-sm text-suave">
-        <span className="truncate">{p.email}</span>
+      <section className="anim-entrar tarjeta flex items-center gap-3 p-4">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full p-[2px]" style={{ background: "conic-gradient(from 200deg, #5b5bf6, #ec4899, #0ea5e9, #5b5bf6)" }}>
+          <span className="grid h-full w-full place-items-center rounded-full border-2 border-white bg-white text-[15px] font-semibold uppercase">{p.email.slice(0, 1)}</span>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[14px] font-semibold">Tu cuenta</span>
+          <span className="block truncate text-xs text-suave">{p.email}</span>
+        </span>
         <form action={salir}>
-          <button className="flex items-center gap-1.5 font-medium text-peligro">
+          <button className="boton boton-peligro !h-10 !px-4 !text-sm">
             <LogOut className="h-4 w-4" /> Salir
           </button>
         </form>
@@ -379,7 +391,7 @@ function HojaCalendario({ abierta, onCerrar, hacer }: { abierta: boolean; onCerr
             <button
               key={c}
               onClick={() => setColor(c)}
-              className={`h-8 w-8 rounded-full transition ${color === c ? "ring-2 ring-tinta ring-offset-2 ring-offset-tarjeta" : ""}`}
+              className={`h-9 w-9 rounded-full transition ${color === c ? "ring-2 ring-tinta ring-offset-2 ring-offset-white" : ""}`}
               style={{ background: c }}
               aria-label={c}
             />

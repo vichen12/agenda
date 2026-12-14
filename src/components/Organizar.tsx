@@ -1,18 +1,19 @@
 "use client";
 // La bandeja: tirás pendientes sueltos y Claude te los reparte en los huecos de la semana.
-import { Check, Circle, CircleCheck, Clock, Flag, Loader2, Plus, Sparkles, Trash2, Undo2 } from "lucide-react";
+import { Check, ChevronDown, Circle, CircleCheck, Clock, Flag, ListChecks, Loader2, Plus, Sparkles, Trash2, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { aceptarPlan, borrarPendiente, guardarPendiente, marcarPendiente } from "@/app/acciones";
 import { diaRelativo, fmtDiaCorto, hoy, lunesDe, sumarDias } from "@/lib/tiempo";
 import type { Calendario, PendienteFila, Prioridad } from "@/lib/tipos";
+import { Chip } from "./Chip";
 import { Hoja } from "./Hoja";
 
 const DURACIONES = [15, 30, 60, 90, 120];
 const PRIORIDAD: Record<Prioridad, { label: string; color: string }> = {
-  alta: { label: "Alta", color: "text-peligro" },
-  media: { label: "Media", color: "text-acento" },
-  baja: { label: "Baja", color: "text-tenue" },
+  alta: { label: "Alta", color: "insignia-peligro" },
+  media: { label: "Media", color: "insignia-primario" },
+  baja: { label: "Baja", color: "" },
 };
 
 interface Bloque {
@@ -22,6 +23,12 @@ interface Bloque {
   hasta: string;
   motivo: string;
   usar: boolean;
+}
+
+function cuandoCorto(dia: string) {
+  const r = diaRelativo(dia);
+  const t = r === "hoy" || r === "mañana" || r === "ayer" ? r : fmtDiaCorto(dia);
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
 function duracion(min: number) {
@@ -129,8 +136,8 @@ export function Organizar({ pendientes, hechos, calendarios }: { pendientes: Pen
   }, [plan.bloques]);
 
   return (
-    <div className="space-y-6">
-      <section className="tarjeta p-3">
+    <div className="space-y-7">
+      <section className="anim-entrar tarjeta p-4 sm:p-5">
         <div className="flex gap-2">
           <input
             className="campo"
@@ -140,12 +147,12 @@ export function Organizar({ pendientes, hechos, calendarios }: { pendientes: Pen
             onFocus={() => setMas(true)}
             onKeyDown={(e) => e.key === "Enter" && agregar()}
           />
-          <button className="boton boton-primario shrink-0 px-4" onClick={agregar} disabled={guardando || !titulo.trim()} aria-label="Agregar">
+          <button className="boton boton-primario shrink-0 !w-[46px] !px-0 !h-[46px]" onClick={agregar} disabled={guardando || !titulo.trim()} aria-label="Agregar">
             {guardando ? <Loader2 className="h-5 w-5 animate-spin" /> : <Plus className="h-5 w-5" />}
           </button>
         </div>
         {mas && (
-          <div className="anim-aparecer mt-3 space-y-3 px-1">
+          <div className="anim-aparecer mt-4 space-y-3.5 px-0.5">
             <div className="flex flex-wrap items-center gap-2">
               <Flag className="h-4 w-4 text-tenue" />
               {(["alta", "media", "baja"] as const).map((p) => (
@@ -163,14 +170,14 @@ export function Organizar({ pendientes, hechos, calendarios }: { pendientes: Pen
               ))}
             </div>
             <div className="flex gap-2">
-              <label className="flex-1 text-xs text-suave">
-                Para cuándo (opcional)
-                <input type="date" className="campo mt-1" value={vence} onChange={(e) => setVence(e.target.value)} />
+              <label className="flex-1 text-[13px] font-medium text-tinta">
+                Para cuándo <span className="font-normal text-suave">(opcional)</span>
+                <input type="date" className="campo mt-2" value={vence} onChange={(e) => setVence(e.target.value)} />
               </label>
               {propios.length > 1 && (
-                <label className="flex-1 text-xs text-suave">
+                <label className="flex-1 text-[13px] font-medium text-tinta">
                   De qué
-                  <select className="campo mt-1" value={area ?? ""} onChange={(e) => setArea(e.target.value || null)}>
+                  <select className="campo mt-2" value={area ?? ""} onChange={(e) => setArea(e.target.value || null)}>
                     {propios.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.nombre}
@@ -186,43 +193,51 @@ export function Organizar({ pendientes, hechos, calendarios }: { pendientes: Pen
       </section>
 
       {enBandeja > 0 && (
-        <button onClick={armar} className="flex w-full items-center gap-4 rounded-[var(--radius-tarjeta)] bg-tinta p-4 text-left text-papel transition active:scale-[0.99]">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-acento text-white">
-            <Sparkles className="h-5 w-5" />
+        <button
+          onClick={armar}
+          className="anim-entrar flex w-full items-center gap-4 rounded-[28px] p-5 text-left text-white shadow-[0_24px_50px_-24px_rgba(91,91,246,.9),inset_0_1px_0_rgba(255,255,255,.25)] transition-transform duration-200 active:scale-[0.99]"
+          style={{ background: "var(--degradado-central)", "--d": "0.05s" } as React.CSSProperties}
+        >
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/20 ring-1 ring-inset ring-white/25">
+            <Sparkles className="h-6 w-6" />
           </span>
-          <span>
-            <span className="block font-semibold">Armar mi semana</span>
-            <span className="block text-sm opacity-70">Claude reparte tus {enBandeja} pendientes en tus huecos libres, sin tocar tu descanso.</span>
+          <span className="min-w-0">
+            <span className="block text-[17px] font-semibold tracking-[-0.01em]">Armar mi semana</span>
+            <span className="mt-0.5 block text-sm text-white/80">Claude reparte tus {enBandeja} pendientes en los huecos libres, sin tocar tu descanso.</span>
           </span>
         </button>
       )}
 
       {grupos.length === 0 && (
-        <div className="tarjeta flex flex-col items-center gap-2 px-6 py-10 text-center">
-          <CircleCheck className="h-8 w-8 text-ok" />
-          <p className="font-medium">Bandeja vacía</p>
-          <p className="text-sm text-suave">Anotá lo que tengas en la cabeza, o dictalo con el micrófono.</p>
+        <div className="flex flex-col items-center gap-3 rounded-[28px] border-2 border-dashed border-linea bg-hundido/60 px-6 py-12 text-center">
+          <Chip Icono={ListChecks} tono="verde" tamano="lg" className="!h-16 !w-16 !rounded-3xl [&>svg]:!h-8 [&>svg]:!w-8" />
+          <p className="text-lg font-semibold">Bandeja vacía</p>
+          <p className="max-w-[36ch] text-sm text-suave">Anotá lo que tengas en la cabeza, o dictalo con el micrófono.</p>
         </div>
       )}
 
       {grupos.map((g) => (
         <section key={g.titulo}>
-          <h2 className={`mb-2 text-sm font-semibold uppercase tracking-wide ${g.titulo === "Vencidos" ? "text-peligro" : "text-tenue"}`}>{g.titulo}</h2>
-          <ul className="tarjeta divide-y divide-linea">
+          <h2 className={`rotulo flex items-center gap-2 ${g.titulo === "Vencidos" ? "!text-peligro" : ""}`}>
+            {g.titulo} <span className="insignia !px-2 !py-0 !text-[11px] !tracking-normal">{g.items.length}</span>
+          </h2>
+          <ul className="tarjeta divide-y divide-linea overflow-hidden !rounded-[24px]">
             {g.items.map((p) => (
-              <li key={p.id} className="flex items-center gap-3 px-4 py-3">
-                <button onClick={() => marcar(p.id, "hecho")} aria-label="Tachar" className="text-tenue transition hover:text-ok">
-                  <Circle className="h-5 w-5" />
+              <li key={p.id} className="flex items-center gap-3 px-4 py-3.5">
+                <button onClick={() => marcar(p.id, "hecho")} aria-label="Tachar" className="text-linea-fuerte transition-colors hover:text-ok">
+                  <Circle className="h-[22px] w-[22px]" />
                 </button>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate">{p.titulo}</div>
-                  <div className="flex gap-2 text-xs text-suave">
-                    {p.prioridad !== "media" && <span className={PRIORIDAD[p.prioridad].color}>{PRIORIDAD[p.prioridad].label}</span>}
-                    {p.vence && <span>{diaRelativo(p.vence)}</span>}
-                    <span>{duracion(p.duracion_min)}</span>
+                  <div className="truncate font-medium">{p.titulo}</div>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {p.prioridad !== "media" && <span className={`insignia insignia-punto !py-0.5 !text-[11.5px] ${PRIORIDAD[p.prioridad].color}`}>{PRIORIDAD[p.prioridad].label}</span>}
+                    {p.vence && <span className={`insignia !py-0.5 !text-[11.5px] ${p.vence < h ? "insignia-peligro" : ""}`}>{cuandoCorto(p.vence)}</span>}
+                    <span className="insignia !py-0.5 !text-[11.5px]">
+                      <Clock className="h-3 w-3" /> {duracion(p.duracion_min)}
+                    </span>
                   </div>
                 </div>
-                <button onClick={() => borrar(p.id)} aria-label="Borrar" className="p-1 text-tenue hover:text-peligro">
+                <button onClick={() => borrar(p.id)} aria-label="Borrar" className="grid h-9 w-9 place-items-center rounded-xl text-tenue transition-colors hover:bg-peligro-suave hover:text-peligro">
                   <Trash2 className="h-4 w-4" />
                 </button>
               </li>
@@ -233,16 +248,17 @@ export function Organizar({ pendientes, hechos, calendarios }: { pendientes: Pen
 
       {hechos.length > 0 && (
         <section>
-          <button onClick={() => setVerHechos((v) => !v)} className="mb-2 text-sm font-semibold uppercase tracking-wide text-tenue">
-            Hechos esta semana ({hechos.length}) {verHechos ? "▾" : "▸"}
+          <button onClick={() => setVerHechos((v) => !v)} className="rotulo flex items-center gap-2">
+            Hechos esta semana <span className="insignia insignia-ok !px-2 !py-0 !text-[11px] !tracking-normal">{hechos.length}</span>
+            <ChevronDown className={`h-4 w-4 transition-transform ${verHechos ? "" : "-rotate-90"}`} />
           </button>
           {verHechos && (
-            <ul className="tarjeta divide-y divide-linea">
+            <ul className="tarjeta anim-aparecer divide-y divide-linea overflow-hidden !rounded-[24px]">
               {hechos.map((p) => (
-                <li key={p.id} className="flex items-center gap-3 px-4 py-3 text-suave">
-                  <CircleCheck className="h-5 w-5 text-ok" />
+                <li key={p.id} className="flex items-center gap-3 px-4 py-3.5 text-suave">
+                  <CircleCheck className="h-[22px] w-[22px] text-ok" />
                   <span className="flex-1 truncate line-through">{p.titulo}</span>
-                  <button onClick={() => marcar(p.id, "bandeja")} aria-label="Reabrir" className="p-1">
+                  <button onClick={() => marcar(p.id, "bandeja")} aria-label="Reabrir" className="grid h-9 w-9 place-items-center rounded-xl hover:bg-hundido hover:text-tinta">
                     <Undo2 className="h-4 w-4" />
                   </button>
                 </li>
@@ -255,21 +271,23 @@ export function Organizar({ pendientes, hechos, calendarios }: { pendientes: Pen
       <Hoja abierta={plan.abierto} onCerrar={() => setPlan((p) => ({ ...p, abierto: false }))} titulo="Tu semana">
         {plan.cargando && !plan.bloques.length ? (
           <div className="flex flex-col items-center gap-3 py-12 text-suave">
-            <Loader2 className="h-7 w-7 animate-spin text-acento" />
+            <span className="grid h-14 w-14 place-items-center rounded-[20px] pastel-violeta">
+              <Loader2 className="h-7 w-7 animate-spin" />
+            </span>
             Buscando tus huecos libres…
           </div>
         ) : (
           <div className="space-y-4">
-            {plan.comentario && <p className="rounded-2xl bg-acento-suave px-4 py-3 leading-relaxed">{plan.comentario}</p>}
+            {plan.comentario && <p className="rounded-[20px] border border-[#d9dbfc] bg-acento-suave px-4 py-3.5 leading-relaxed text-tinta">{plan.comentario}</p>}
             {porDia.map(([dia, bloques]) => (
               <div key={dia}>
-                <h3 className="mb-1.5 text-sm font-semibold text-suave first-letter:uppercase">{fmtDiaCorto(dia)}</h3>
+                <h3 className="rotulo !mb-2 first-letter:uppercase">{fmtDiaCorto(dia)}</h3>
                 <ul className="space-y-2">
                   {bloques.map((b) => (
                     <li key={b.pendiente_id + b.desde}>
                       <button
                         onClick={() => setPlan((p) => ({ ...p, bloques: p.bloques.map((x) => (x === b ? { ...x, usar: !x.usar } : x)) }))}
-                        className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left ${b.usar ? "border-linea" : "border-transparent bg-hundido opacity-50"}`}
+                        className={`flex w-full items-center gap-3 rounded-[20px] border p-3.5 text-left transition ${b.usar ? "border-linea bg-white shadow-[0_1px_2px_rgba(15,16,32,.04)]" : "border-transparent bg-hundido opacity-50"}`}
                       >
                         <span className="w-24 shrink-0 text-sm font-semibold tabular-nums">
                           {b.desde}–{b.hasta}
@@ -278,7 +296,7 @@ export function Organizar({ pendientes, hechos, calendarios }: { pendientes: Pen
                           <span className="block truncate font-medium">{plan.titulos.get(b.pendiente_id)}</span>
                           <span className="block truncate text-xs text-suave">{b.motivo}</span>
                         </span>
-                        <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${b.usar ? "bg-acento text-white" : "bg-linea"}`}>
+                        <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${b.usar ? "text-white" : "bg-linea"}`} style={b.usar ? { background: "var(--degradado)" } : undefined}>
                           {b.usar && <Check className="h-4 w-4" />}
                         </span>
                       </button>

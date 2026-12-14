@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Tu agenda: hablale, organizate y mirá todo junto.",
     start_url: "/",
     display: "standalone",
-    background_color: "#faf8f5",
-    theme_color: "#faf8f5",
+    background_color: "#fbfbfd",
+    theme_color: "#fbfbfd",
     lang: "es-AR",
     icons: [
       { src: "/icons/icono-192.png", sizes: "192x192", type: "image/png" },

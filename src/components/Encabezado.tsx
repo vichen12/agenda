@@ -1,19 +1,30 @@
-import { Settings2 } from "lucide-react";
-import Link from "next/link";
+// El encabezado de cada pantalla, como en Kinora: ícono en su caja pastel, título grande y bajada.
+import { Chip } from "./Chip";
+import { seccion } from "./secciones";
 
-export function Encabezado({ arriba, titulo, children }: { arriba?: string; titulo: string; children?: React.ReactNode }) {
+export function Encabezado({
+  href,
+  titulo,
+  bajada,
+  children,
+}: {
+  /** La sección (da el ícono y el color). */
+  href: string;
+  titulo: string;
+  bajada?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  const s = seccion(href);
   return (
-    <header className="flex items-start justify-between gap-3 pb-4 pt-2">
-      <div className="min-w-0">
-        {arriba && <p className="text-sm font-medium text-acento first-letter:uppercase">{arriba}</p>}
-        <h1 className="text-[26px] font-bold leading-tight tracking-tight text-balance first-letter:uppercase">{titulo}</h1>
+    <header className="anim-entrar mb-6 flex items-center justify-between gap-3 pt-6 lg:pt-9">
+      <div className="flex min-w-0 items-center gap-3.5">
+        <Chip Icono={s.Icono} tono={s.tono} tamano="xl" className="max-sm:h-12 max-sm:w-12 max-sm:rounded-2xl" />
+        <div className="min-w-0">
+          <h1 className="text-[1.75rem] font-semibold leading-[1.1] tracking-[-0.03em] first-letter:uppercase sm:text-[2.3rem]">{titulo}</h1>
+          {bajada && <p className="mt-1 text-[14.5px] leading-snug text-suave first-letter:uppercase">{bajada}</p>}
+        </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2 pt-1">
-        {children}
-        <Link href="/ajustes" aria-label="Ajustes" className="rounded-full bg-hundido p-2.5 text-suave">
-          <Settings2 className="h-5 w-5" />
-        </Link>
-      </div>
+      {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
     </header>
   );
 }

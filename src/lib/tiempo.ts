@@ -71,3 +71,11 @@ export function diaRelativo(dia: string, ahora = new Date()): string {
 export function minutosEntre(a: Date, b: Date): number {
   return Math.round((b.getTime() - a.getTime()) / 60000);
 }
+
+/** "Buen día", "Buenas tardes" o "Buenas noches", según la hora en Mendoza. */
+export function saludo(ahora = new Date()): string {
+  const h = Number(fmtHora(ahora).slice(0, 2));
+  if (h >= 5 && h < 13) return "Buen día";
+  if (h >= 13 && h < 20) return "Buenas tardes";
+  return "Buenas noches";
+}

@@ -1,53 +1,87 @@
 @import "tailwindcss";
 
+/*
+  Estética de Kinora (vichen12/kinora, panel de la plataforma):
+  letra Outfit en 500/600, blanco roto con luces suaves arriba, tarjetas
+  blancas de radio 28 con borde finito, acento índigo con degradé, un color
+  pastel por sección y la barra flotante con el botón del medio elevado.
+  Kinora es solo claro: la agenda también.
+*/
 @theme {
-  --color-papel: #faf8f5;
+  --color-papel: hsl(240 33% 99%);
   --color-tarjeta: #ffffff;
-  --color-tinta: #1c1917;
-  --color-suave: #78716c;
-  --color-tenue: #a8a29e;
-  --color-linea: #ece8e3;
-  --color-hundido: #f3f0ec;
-  --color-acento: #ea580c;
-  --color-acento-suave: #fff1e8;
-  --color-ok: #059669;
-  --color-peligro: #dc2626;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --radius-tarjeta: 1.25rem;
-  --shadow-tarjeta: 0 1px 2px rgb(28 25 23 / 0.04), 0 4px 16px rgb(28 25 23 / 0.04);
-  --shadow-flotante: 0 8px 30px rgb(234 88 12 / 0.35);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-papel: #12100e;
-    --color-tarjeta: #1c1917;
-    --color-tinta: #f5f5f4;
-    --color-suave: #a8a29e;
-    --color-tenue: #78716c;
-    --color-linea: #2b2724;
-    --color-hundido: #24201d;
-    --color-acento-suave: #3a1d0c;
-  }
+  --color-tinta: hsl(236 34% 9%);
+  --color-suave: hsl(226 10% 45%);
+  --color-tenue: hsl(227 10% 58%);
+  --color-linea: hsl(228 22% 91%);
+  --color-linea-fuerte: hsl(228 20% 84%);
+  --color-hundido: hsl(228 33% 97%);
+  --color-acento: hsl(240 89% 66%);
+  --color-acento-hondo: #4646d9;
+  --color-acento-suave: hsl(238 92% 97%);
+  --color-ok: hsl(156 80% 30%);
+  --color-ok-suave: hsl(152 65% 95%);
+  --color-aviso: hsl(28 92% 38%);
+  --color-aviso-suave: hsl(43 96% 93%);
+  --color-peligro: hsl(0 72% 51%);
+  --color-peligro-suave: hsl(0 86% 96%);
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius-tarjeta: 28px;
+  --shadow-tarjeta: 0 1px 2px rgba(15, 16, 32, 0.04), 0 18px 44px -28px rgba(15, 16, 32, 0.28);
+  --shadow-flotante: 0 14px 28px -10px rgba(91, 91, 246, 0.85), 0 0 0 5px #fff;
+  --degradado: linear-gradient(135deg, #6d6df8, #4b4be8);
+  --degradado-central: linear-gradient(140deg, #7c7bfb, #5b5bf6 55%, #8b5cf6);
+  --curva: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 html {
+  color-scheme: light;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
 body {
-  background: var(--color-papel);
+  min-height: 100dvh;
   color: var(--color-tinta);
   font-family: var(--font-sans);
-  font-feature-settings: "tnum" 1;
-  min-height: 100dvh;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
   overscroll-behavior-y: none;
+  /* Blanco roto con tres luces muy suaves arriba (celeste, lila, rosa). */
+  background:
+    radial-gradient(1100px 460px at 78% -140px, hsl(199 100% 88% / 0.85), transparent 70%),
+    radial-gradient(900px 420px at 18% -160px, hsl(255 100% 90% / 0.9), transparent 70%),
+    radial-gradient(700px 360px at 50% -200px, hsl(330 100% 92% / 0.7), transparent 70%),
+    var(--color-papel);
+  background-attachment: fixed;
 }
+::selection {
+  background: hsl(240 89% 66% / 0.2);
+}
+:focus-visible {
+  outline: 2px solid var(--color-acento);
+  outline-offset: 2px;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+b,
+strong {
+  font-weight: 600;
+}
+
 .pb-barra {
-  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 1024px) {
+  .pb-barra {
+    padding-bottom: 4.5rem;
+  }
 }
 .pt-seguro {
-  padding-top: max(1rem, env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
 }
 .pb-seguro {
   padding-bottom: env(safe-area-inset-bottom);
@@ -57,59 +91,273 @@ textarea,
 select {
   font-size: 16px; /* que iPhone no haga zoom al tocar */
 }
+
+/* Las piezas van en la capa "components": así las clases de Tailwind
+   (mt-7, w-full…) les ganan cuando se las combina. */
+@layer components {
+/* ── Piezas ───────────────────────────────────────────────────────────── */
 .tarjeta {
   background: var(--color-tarjeta);
+  border: 1px solid hsl(228 22% 91% / 0.8);
   border-radius: var(--radius-tarjeta);
   box-shadow: var(--shadow-tarjeta);
 }
+.rotulo {
+  margin: 0 0 10px;
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-suave);
+}
 .campo {
   width: 100%;
-  border-radius: 0.875rem;
-  background: var(--color-hundido);
-  padding: 0.75rem 0.9rem;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 16px;
+  border: 1px solid var(--color-linea);
+  background: hsl(228 33% 97% / 0.55);
+  color: var(--color-tinta);
   outline: none;
-  border: 1px solid transparent;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    background 0.2s;
+}
+textarea.campo {
+  padding: 12px 16px;
+  line-height: 1.5;
+}
+.campo::placeholder {
+  color: hsl(227 10% 58%);
+}
+.campo:hover {
+  border-color: hsl(226 22% 82%);
 }
 .campo:focus {
+  background: #fff;
   border-color: var(--color-acento);
-  background: var(--color-tarjeta);
+  box-shadow: 0 0 0 4px hsl(240 89% 66% / 0.15);
 }
+
 .boton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  border-radius: 0.875rem;
-  padding: 0.75rem 1.1rem;
-  font-weight: 600;
-  transition: transform 0.1s ease, opacity 0.15s ease;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 16px;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  border: 1px solid var(--color-linea);
+  background: #fff;
+  color: var(--color-tinta);
+  box-shadow: 0 1px 2px rgba(15, 16, 32, 0.05);
+  transition:
+    transform 0.2s var(--curva),
+    filter 0.2s,
+    background 0.2s,
+    box-shadow 0.2s;
+}
+.boton:hover {
+  background: var(--color-hundido);
 }
 .boton:active {
   transform: scale(0.97);
 }
 .boton:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
+  pointer-events: none;
 }
 .boton-primario {
-  background: var(--color-acento);
-  color: white;
+  border-color: transparent;
+  background: var(--degradado);
+  color: #fff;
+  box-shadow:
+    0 10px 24px -12px rgba(91, 91, 246, 0.85),
+    inset 0 1px 0 hsl(0 0% 100% / 0.25);
+}
+.boton-primario:hover {
+  background: var(--degradado);
+  filter: brightness(1.05);
 }
 .boton-suave {
-  background: var(--color-hundido);
-  color: var(--color-tinta);
+  border-color: transparent;
+  background: var(--color-acento-suave);
+  color: var(--color-acento-hondo);
+  box-shadow: none;
 }
-.chip {
-  border-radius: 999px;
-  padding: 0.4rem 0.8rem;
-  font-size: 0.875rem;
-  background: var(--color-hundido);
+.boton-suave:hover {
+  background: hsl(238 92% 94%);
+}
+.boton-peligro {
+  border-color: transparent;
+  background: var(--color-peligro-suave);
+  color: var(--color-peligro);
+  box-shadow: none;
+}
+.boton-peligro:hover {
+  background: hsl(0 86% 93%);
+}
+.boton-redondo {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  border: 1px solid var(--color-linea);
+  background: #fff;
   color: var(--color-suave);
+  box-shadow: 0 1px 2px rgba(15, 16, 32, 0.05);
+  transition:
+    color 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s var(--curva);
+}
+.boton-redondo:hover {
+  color: var(--color-tinta);
+  box-shadow: 0 6px 16px -8px rgba(15, 16, 32, 0.25);
+}
+.boton-redondo:active {
+  transform: scale(0.94);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-linea);
+  background: #fff;
+  color: var(--color-suave);
+  font-size: 14px;
   font-weight: 500;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
 }
 .chip[data-activo="true"] {
-  background: var(--color-tinta);
-  color: var(--color-papel);
+  border-color: #d9dbfc;
+  background: var(--color-acento-suave);
+  color: var(--color-acento-hondo);
 }
+
+.insignia {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  background: var(--color-hundido);
+  color: var(--color-suave);
+}
+.insignia-punto::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.insignia-ok {
+  background: var(--color-ok-suave);
+  color: var(--color-ok);
+}
+.insignia-aviso {
+  background: var(--color-aviso-suave);
+  color: var(--color-aviso);
+}
+.insignia-peligro {
+  background: var(--color-peligro-suave);
+  color: var(--color-peligro);
+}
+.insignia-primario {
+  background: var(--color-acento-suave);
+  color: var(--color-acento-hondo);
+}
+
+.aviso {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 14px 18px;
+  border-radius: 18px;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.aviso-ok {
+  background: var(--color-ok-suave);
+  color: var(--color-ok);
+}
+.aviso-alerta {
+  background: var(--color-aviso-suave);
+  color: var(--color-aviso);
+}
+.aviso-error {
+  background: var(--color-peligro-suave);
+  color: var(--color-peligro);
+}
+
+/* Tonos pastel (Kinora): fondo suave, símbolo del mismo color más intenso. */
+.pastel-azul {
+  background: #e6f4fd;
+  color: #0369a1;
+  box-shadow: inset 0 0 0 1px #c3e3f8;
+}
+.pastel-violeta {
+  background: #eeeffe;
+  color: #4646d9;
+  box-shadow: inset 0 0 0 1px #d9dbfc;
+}
+.pastel-ambar {
+  background: #fef5df;
+  color: #b45309;
+  box-shadow: inset 0 0 0 1px #fbe3a8;
+}
+.pastel-verde {
+  background: #e6f8ee;
+  color: #15803d;
+  box-shadow: inset 0 0 0 1px #c3ebd3;
+}
+.pastel-rosa {
+  background: #fdebf2;
+  color: #be185d;
+  box-shadow: inset 0 0 0 1px #f8cbdc;
+}
+.pastel-gris {
+  background: #f1f3f7;
+  color: #525b6e;
+  box-shadow: inset 0 0 0 1px #e0e4ec;
+}
+.pastel-rojo {
+  background: #fde8e8;
+  color: #c81e1e;
+  box-shadow: inset 0 0 0 1px #f8c6c6;
+}
+
+/* Tarjeta destacada con luces adentro (el saludo de Hoy). */
+.tarjeta-luz {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(420px 220px at 100% 0%, hsl(240 100% 92% / 0.9), transparent 70%),
+    radial-gradient(360px 220px at 0% 0%, hsl(330 100% 94% / 0.8), transparent 70%),
+    radial-gradient(300px 200px at 60% 120%, hsl(199 100% 90% / 0.7), transparent 70%),
+    #fff;
+}
+
+}
+
+/* ── Movimiento ───────────────────────────────────────────────────────── */
 @keyframes subir {
   from {
     transform: translateY(100%);
@@ -126,6 +374,16 @@ select {
     opacity: 1;
   }
 }
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 @keyframes latido {
   0%,
   100% {
@@ -138,11 +396,24 @@ select {
   }
 }
 .anim-subir {
-  animation: subir 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: subir 0.34s var(--curva);
 }
 .anim-aparecer {
   animation: aparecer 0.2s ease;
 }
+.anim-entrar {
+  animation: entrar 0.45s var(--curva) both;
+  animation-delay: var(--d, 0s);
+}
 .anim-latido {
   animation: latido 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
 }

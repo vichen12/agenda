@@ -21,7 +21,14 @@ export default async function Page() {
   ]);
   return (
     <>
-      <Encabezado arriba="Organizar" titulo="Tus pendientes" />
+      <Encabezado
+        href="/organizar"
+        titulo="Organizar"
+        bajada={(() => {
+          const n = pend.filter((p) => p.estado === "bandeja").length;
+          return n === 0 ? "Tu bandeja está vacía" : `${n} ${n === 1 ? "pendiente" : "pendientes"} en la bandeja`;
+        })()}
+      />
       <Organizar pendientes={pend} hechos={(hechos.data ?? []) as typeof pend} calendarios={cals} />
     </>
   );

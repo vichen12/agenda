@@ -3,7 +3,7 @@ import { cargarAgenda, cargarPendientes } from "@/lib/datos";
 import { porDia } from "@/lib/agenda";
 import { huecosDelDia } from "@/lib/huecos";
 import { sesion } from "@/lib/sesion";
-import { hoy, sumarDias } from "@/lib/tiempo";
+import { hoy, saludo, sumarDias } from "@/lib/tiempo";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +25,7 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ di
     <VistaDia
       dia={dia}
       esHoy={dia === hoy(ahora)}
+      saludo={saludo(ahora)}
       items={dias.get(dia) ?? []}
       manana={(dias.get(manana) ?? []).filter((i) => i.origen !== "rutina")}
       pendientes={pend.filter((p) => p.estado === "bandeja" && p.vence && p.vence <= dia)}

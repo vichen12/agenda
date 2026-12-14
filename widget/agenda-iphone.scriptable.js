@@ -5,10 +5,10 @@
 //    vacío → Script: este. Al tocar el widget se abre la agenda.
 const DIRECCION = "PEGÁ_ACÁ_LA_DIRECCIÓN_DEL_WIDGET";
 
-const NARANJA = new Color("#ea580c");
+const NARANJA = new Color("#5b5bf6"); // el índigo de Kinora
 const TINTA = Color.dynamic(new Color("#1c1917"), new Color("#f5f5f4"));
 const SUAVE = Color.dynamic(new Color("#78716c"), new Color("#a8a29e"));
-const FONDO = Color.dynamic(new Color("#faf8f5"), new Color("#1c1917"));
+const FONDO = Color.dynamic(new Color("#fbfbfd"), new Color("#12131f"));
 
 async function datos() {
   const req = new Request(DIRECCION);

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { cargarDictado } from "@/app/acciones";
 import type { Accion } from "@/lib/claude";
 import { diaRelativo } from "@/lib/tiempo";
+import { Chip, type Tono } from "./Chip";
 import { Hoja } from "./Hoja";
 
 type Fase = "escuchar" | "pensando" | "propuesta" | "guardando" | "listo";
@@ -29,6 +30,7 @@ function crearReconocedor(): Reconocedor | null {
 }
 
 const ICONO = { evento: CalendarPlus, ocupado: Briefcase, descanso: Bed, pendiente: ListTodo };
+const TONO: Record<Accion["tipo"], Tono> = { evento: "violeta", ocupado: "gris", descanso: "verde", pendiente: "ambar" };
 const REPITE: Record<Accion["repetir"], string> = {
   no: "",
   diario: "todos los días",
@@ -176,22 +178,23 @@ export function Voz() {
     <Hoja abierta={abierta} onCerrar={cerrar} titulo={fase === "propuesta" ? "Esto entendí" : "Contame"}>
       {fase === "escuchar" && (
         <div className="space-y-4">
-          <div className="flex flex-col items-center gap-3 py-2">
+          <div className="flex flex-col items-center gap-3 pb-2 pt-1">
             <button
               onClick={escuchando ? parar : escuchar}
               disabled={!hayMic}
-              className="relative flex h-20 w-20 items-center justify-center rounded-full bg-acento text-white disabled:bg-hundido disabled:text-tenue"
+              className="relative grid h-[84px] w-[84px] place-items-center rounded-[28px] text-white shadow-[0_18px_36px_-14px_rgba(91,91,246,.9),inset_0_1px_0_rgba(255,255,255,.3)] transition-transform duration-200 active:scale-95 disabled:!bg-none disabled:bg-hundido disabled:text-tenue disabled:shadow-none"
+              style={hayMic ? { background: "var(--degradado-central)" } : undefined}
               aria-label={escuchando ? "Dejar de escuchar" : "Hablar"}
             >
-              {escuchando && <span className="anim-latido absolute inset-0 rounded-full bg-acento" />}
-              {hayMic ? <Mic className="relative h-8 w-8" /> : <MicOff className="h-8 w-8" />}
+              {escuchando && <span className="anim-latido absolute inset-0 rounded-[28px]" style={{ background: "var(--degradado-central)" }} />}
+              {hayMic ? <Mic className="relative h-9 w-9" /> : <MicOff className="h-9 w-9" />}
             </button>
-            <p className="text-sm text-suave">
+            <p className={`text-sm font-medium ${escuchando ? "text-acento-hondo" : "text-suave"}`}>
               {escuchando ? "Te escucho…" : hayMic ? "Tocá para hablar" : "Escribí o usá el micrófono del teclado"}
             </p>
           </div>
           <textarea
-            className="campo min-h-28 resize-none leading-relaxed"
+            className="campo min-h-32 resize-none leading-relaxed"
             placeholder={'"El jueves a las 5 tengo dentista, el sábado no me pongas nada y tengo que llamar al contador antes del viernes"'}
             value={parcial ? `${texto} ${parcial}`.trim() : texto}
             onChange={(e) => setTexto(e.target.value)}
@@ -200,20 +203,22 @@ export function Voz() {
           <button className="boton boton-primario w-full" onClick={ordenar} disabled={!`${texto}${parcial}`.trim()}>
             <Sparkles className="h-4 w-4" /> Ordenar con Claude
           </button>
-          <p className="text-center text-xs text-tenue">También podés preguntarle: «¿qué tengo mañana?»</p>
+          <p className="text-center text-xs text-suave">También podés preguntarle: «¿qué tengo mañana?»</p>
         </div>
       )}
 
       {fase === "pensando" && (
         <div className="flex flex-col items-center gap-3 py-12 text-suave">
-          <Loader2 className="h-7 w-7 animate-spin text-acento" />
+          <span className="grid h-14 w-14 place-items-center rounded-[20px] pastel-violeta">
+            <Loader2 className="h-7 w-7 animate-spin" />
+          </span>
           Ordenando lo que dijiste…
         </div>
       )}
 
       {(fase === "propuesta" || fase === "guardando") && (
         <div className="space-y-4">
-          <p className="rounded-2xl bg-acento-suave px-4 py-3 leading-relaxed">{respuesta}</p>
+          <p className="rounded-[20px] border border-[#d9dbfc] bg-acento-suave px-4 py-3.5 leading-relaxed text-tinta">{respuesta}</p>
           {acciones.length > 0 && (
             <ul className="space-y-2">
               {acciones.map((a, i) => {
@@ -222,11 +227,9 @@ export function Voz() {
                   <li key={i}>
                     <button
                       onClick={() => setAcciones((xs) => xs.map((x, j) => (j === i ? { ...x, usar: !x.usar } : x)))}
-                      className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${a.usar ? "border-linea bg-tarjeta" : "border-transparent bg-hundido opacity-50"}`}
+                      className={`flex w-full items-center gap-3 rounded-[20px] border p-3 text-left transition ${a.usar ? "border-linea bg-white shadow-[0_1px_2px_rgba(15,16,32,.04)]" : "border-transparent bg-hundido opacity-50"}`}
                     >
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-hundido text-suave">
-                        <Icono className="h-5 w-5" />
-                      </span>
+                      <Chip Icono={Icono} tono={TONO[a.tipo]} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{a.titulo}</span>
                         <span className="block truncate text-sm text-suave">
@@ -235,7 +238,7 @@ export function Voz() {
                           {a.lugar ? ` · ${a.lugar}` : ""}
                         </span>
                       </span>
-                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${a.usar ? "bg-acento text-white" : "bg-linea"}`}>
+                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${a.usar ? "text-white" : "bg-linea"}`} style={a.usar ? { background: "var(--degradado)" } : undefined}>
                         {a.usar && <Check className="h-4 w-4" />}
                       </span>
                     </button>
@@ -246,7 +249,7 @@ export function Voz() {
           )}
           {error && <p className="text-sm text-peligro">{error}</p>}
           <div className="flex gap-2">
-            <button className="boton boton-suave" onClick={reiniciar} aria-label="Volver a dictar">
+            <button className="boton !w-11 !px-0" onClick={reiniciar} aria-label="Volver a dictar">
               <RotateCcw className="h-4 w-4" />
             </button>
             {acciones.length > 0 ? (
@@ -265,10 +268,10 @@ export function Voz() {
 
       {fase === "listo" && (
         <div className="flex flex-col items-center gap-3 py-12">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ok text-white">
-            <Check className="h-7 w-7" />
+          <span className="grid h-16 w-16 place-items-center rounded-3xl pastel-verde">
+            <Check className="h-8 w-8" />
           </span>
-          <p className="font-medium">Cargado</p>
+          <p className="text-lg font-semibold">Cargado</p>
         </div>
       )}
     </Hoja>
