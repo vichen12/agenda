@@ -151,7 +151,8 @@ export async function planearSemana(params: {
     max_tokens: 16000,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
-    output_config: { effort: "medium", format: betaZodOutputFormat(PlanSchema) },
+    // effort bajo: en Netlify las funciones cortan a los 10 s (26 s en planes pagos).
+    output_config: { effort: "low", format: betaZodOutputFormat(PlanSchema) },
     system: SISTEMA_PLAN,
     messages: [
       {

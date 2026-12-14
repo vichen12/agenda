@@ -1,0 +1,12 @@
+# Netlify: Next.js corre con el adaptador oficial (@netlify/plugin-nextjs, OpenNext).
+# Los avisos no dependen de Netlify: los dispara Supabase (pg_cron) cada 5 minutos.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

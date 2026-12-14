@@ -36,10 +36,10 @@ src/app/(app)/        pantallas: Hoy, Semana, Mes, Organizar, Ajustes
 
 1. **Supabase**: crear el proyecto y aplicar las migraciones (`supabase link` + `supabase db push`), o pegar `supabase/instalar.sql` entero en el SQL Editor.
 2. **Usuario**: en Supabase → Authentication → Users → Add user (mail y contraseña), y apagar «Allow new users to sign up» en Authentication → Sign In / Providers. Poné tu mail en `AGENDA_USUARIOS`: cualquier otra cuenta queda afuera.
-3. **Vercel**: importar el repositorio y cargar las variables de `.env.example`.
+3. **Netlify**: Add new site → Import an existing project → GitHub → `vichen12/agenda`. Netlify reconoce Next.js solo (`netlify.toml`). Cargar las variables de `.env.example` en Site configuration → Environment variables y volver a publicar.
 4. **Avisos**: después de publicar, en el SQL editor de Supabase:
    ```sql
-   select public.programar_avisos('https://TU-APP.vercel.app/api/cron/avisos', '<el mismo CRON_SECRET>');
+   select public.programar_avisos('https://TU-SITIO.netlify.app/api/cron/avisos', '<el mismo CRON_SECRET>');
    ```
 5. **Claude**: en la app, Ajustes → Hablar con Claude → crear conexión, y pegar esa dirección en Claude como conector personalizado.
 6. **Widget**: Ajustes → Widget → crear dirección, y seguir las instrucciones de `widget/agenda-iphone.scriptable.js`.

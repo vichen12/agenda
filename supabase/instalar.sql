@@ -182,7 +182,7 @@ grant select (id, user_id, nombre, alcance, revocada, last_used_at, created_at) 
 -- ═════ supabase/migrations/20261214000002_avisos_cron.sql
 -- Avisos: Supabase llama cada 5 minutos a /api/cron/avisos de la app (pg_cron + pg_net).
 -- La dirección y el secreto no van en el código: se cargan una vez, después de publicar, con
---   select public.programar_avisos('https://TU-APP.vercel.app/api/cron/avisos', '<CRON_SECRET>');
+--   select public.programar_avisos('https://TU-SITIO.netlify.app/api/cron/avisos', '<CRON_SECRET>');
 -- y quedan guardados en Vault (cifrados).
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
