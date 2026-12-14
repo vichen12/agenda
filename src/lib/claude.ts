@@ -1,0 +1,167 @@
+// Claude ordena lo que dictás y arma tu semana. Nunca guarda nada: devuelve una propuesta que vos
+// confirmás en la app (o que Claude Duet confirma con vos en la charla).
+import Anthropic from "@anthropic-ai/sdk";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import * as z from "zod/v4";
+import { fmtDiaLargo, fmtHora, hoy, horaClave, diaClave } from "./tiempo";
+import type { Calendario, Hueco, ItemAgenda, PendienteFila } from "./tipos";
+
+const MODELO = "claude-opus-5-5";
+
+export class SinClaveClaude extends Error {
+  constructor() {
+    super("Falta la clave de Claude (ANTHROPIC_API_KEY).");
+  }
+}
+
+function cliente() {
+  if (!process.env.ANTHROPIC_API_KEY) throw new SinClaveClaude();
+  return new Anthropic();
+}
+
+// ───────────────────────── dictado
+
+export const AccionSchema = z.object({
+  tipo: z.enum(["evento", "ocupado", "descanso", "pendiente"]),
+  titulo: z.string(),
+  dia: z.string().nullable().describe("AAAA-MM-DD. Para pendientes sin fecha: null"),
+  desde: z.string().nullable().describe("HH:MM en hora de Mendoza, o null si es todo el día o un pendiente"),
+  hasta: z.string().nullable().describe("HH:MM, o null"),
+  todo_el_dia: z.boolean(),
+  repetir: z.enum(["no", "diario", "semanal", "lunes_a_viernes", "mensual"]),
+  calendario: z.string().nullable().describe("Nombre exacto de uno de los calendarios propios, o null"),
+  lugar: z.string().nullable(),
+  notas: z.string().nullable(),
+  prioridad: z.enum(["alta", "media", "baja"]).nullable().describe("Solo pendientes"),
+  duracion_min: z.number().int().nullable().describe("Solo pendientes: cuánto lleva"),
+  aviso_min: z.number().int().nullable().describe("Minutos antes para avisar; null = el de siempre (60)"),
+});
+export type Accion = z.infer<typeof AccionSchema>;
+
+const DictadoSchema = z.object({
+  respuesta: z.string().describe("Una o dos frases para Vichen, en castellano rioplatense con voseo"),
+  acciones: z.array(AccionSchema),
+});
+export type Dictado = z.infer<typeof DictadoSchema>;
+
+function resumenAgenda(items: ItemAgenda[]): string {
+  if (!items.length) return "(nada cargado)";
+  let dia = "";
+  const lineas: string[] = [];
+  for (const it of items) {
+    const d = diaClave(new Date(it.inicio));
+    if (d !== dia) {
+      dia = d;
+      lineas.push(`${fmtDiaLargo(d)} (${d}):`);
+    }
+    const hora = it.todoElDia ? "todo el día" : `${fmtHora(new Date(it.inicio))}-${fmtHora(new Date(it.fin))}`;
+    lineas.push(`  - ${hora} ${it.titulo} [${it.calendario.nombre}${it.tipo === "descanso" ? ", descanso" : ""}]`);
+  }
+  return lineas.join("\n");
+}
+
+const SISTEMA_DICTADO = `Sos la agenda personal de Vichen (Vincenzo), estudiante de ingeniería y administrador de STOKA, en Mendoza, Argentina.
+Te dicta por voz cosas sueltas ("che, el jueves tengo dentista a las 5", "el finde no me pongas nada", "tengo que llamar al contador").
+Convertí lo que dice en acciones para su agenda:
+- "evento": algo con día y hora (reunión, turno, clase, salida).
+- "ocupado": tiempo tomado sin más detalle ("el martes a la tarde estoy ocupado").
+- "descanso": tiempo que quiere proteger para descansar ("el sábado no quiero nada", "el domingo libre").
+- "pendiente": algo para hacer sin hora fija ("tengo que…", "acordarme de…"). Si nombra un día límite, va en "dia".
+Reglas:
+- Las horas son de Mendoza. "a las 5" un día de semana suele ser 17:00; usá el sentido común y la agenda que ya tiene.
+- Si no dice cuándo termina un evento, poné una hora de duración. Si dice "a la mañana", "a la tarde" o "a la noche" sin hora, usá 09:00-13:00, 14:00-19:00 o 20:00-23:00.
+- Días relativos ("mañana", "el jueves", "la semana que viene") se calculan desde la fecha de hoy que te paso. "El jueves" es el próximo jueves (hoy incluido si hoy es jueves y la hora no pasó).
+- Si pregunta algo ("¿qué tengo mañana?", "¿cuándo estoy libre?"), contestá en "respuesta" mirando su agenda y no inventes acciones.
+- No inventes datos que no dijo. Si algo es ambiguo, elegí lo más probable y aclaralo en "respuesta".
+- "respuesta" es corta, cálida y en voseo: qué vas a cargar o la respuesta a su pregunta. Sin emojis.`;
+
+export async function interpretarDictado(params: {
+  texto: string;
+  ahora: Date;
+  calendarios: Calendario[];
+  agenda: ItemAgenda[];
+}): Promise<Dictado> {
+  const propios = params.calendarios.filter((c) => c.tipo === "propio").map((c) => c.nombre);
+  const contexto = `Hoy es ${fmtDiaLargo(hoy(params.ahora))} (${hoy(params.ahora)}), son las ${horaClave(params.ahora)}.
+Calendarios propios: ${propios.join(", ") || "Personal"}.
+Su agenda de las próximas dos semanas:
+${resumenAgenda(params.agenda)}`;
+
+  const r = await cliente().beta.messages.parse({
+    model: MODELO,
+    max_tokens: 8000,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    output_config: { effort: "low", format: betaZodOutputFormat(DictadoSchema) },
+    system: SISTEMA_DICTADO,
+    messages: [{ role: "user", content: `${contexto}\n\nLo que dictó:\n"""${params.texto}"""` }],
+  });
+  if (r.stop_reason === "refusal") throw new Error("Claude no pudo procesar ese dictado.");
+  if (!r.parsed_output) throw new Error("Claude devolvió algo que no entendí. Probá de nuevo.");
+  return r.parsed_output;
+}
+
+// ───────────────────────── armar la semana
+
+const PlanSchema = z.object({
+  comentario: z.string().describe("Dos o tres frases para Vichen sobre el plan, en voseo"),
+  bloques: z.array(
+    z.object({
+      pendiente_id: z.string(),
+      dia: z.string().describe("AAAA-MM-DD"),
+      desde: z.string().describe("HH:MM"),
+      hasta: z.string().describe("HH:MM"),
+      motivo: z.string().describe("Por qué ahí, en pocas palabras"),
+    }),
+  ),
+  sin_lugar: z.array(z.string()).describe("ids de pendientes que no entraron"),
+});
+export type Plan = z.infer<typeof PlanSchema>;
+
+const SISTEMA_PLAN = `Sos la agenda personal de Vichen. Le armás un plan para hacer sus pendientes en los huecos libres de su semana.
+Reglas:
+- Usá SOLO los huecos libres que te paso: nunca encimes nada, y respetá su descanso.
+- Primero lo que vence antes y lo de prioridad alta. Lo que vence va antes de su fecha.
+- Cada pendiente dura lo que dice "duracion_min" (podés redondear a bloques de 15 minutos).
+- Dejá aire: no llenes un día de punta a punta, y no pongas más de 3 o 4 horas de pendientes por día.
+- Si algo no entra, ponelo en "sin_lugar" y decilo en el comentario.
+- Comentario corto, en voseo, sin emojis.`;
+
+export async function planearSemana(params: {
+  ahora: Date;
+  pendientes: PendienteFila[];
+  huecos: { dia: string; huecos: Hueco[] }[];
+}): Promise<Plan> {
+  const pend = params.pendientes.map((p) => ({
+    id: p.id,
+    titulo: p.titulo,
+    prioridad: p.prioridad,
+    vence: p.vence,
+    duracion_min: p.duracion_min,
+    notas: p.notas,
+  }));
+  const huecos = params.huecos
+    .filter((d) => d.huecos.length)
+    .map((d) => ({
+      dia: `${d.dia} (${fmtDiaLargo(d.dia)})`,
+      libres: d.huecos.map((h) => `${fmtHora(new Date(h.inicio))}-${fmtHora(new Date(h.fin))}`),
+    }));
+  const r = await cliente().beta.messages.parse({
+    model: MODELO,
+    max_tokens: 16000,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    output_config: { effort: "medium", format: betaZodOutputFormat(PlanSchema) },
+    system: SISTEMA_PLAN,
+    messages: [
+      {
+        role: "user",
+        content: `Hoy es ${fmtDiaLargo(hoy(params.ahora))}, ${horaClave(params.ahora)}.\nPendientes:\n${JSON.stringify(pend, null, 1)}\n\nHuecos libres:\n${JSON.stringify(huecos, null, 1)}`,
+      },
+    ],
+  });
+  if (r.stop_reason === "refusal") throw new Error("Claude no pudo armar el plan.");
+  if (!r.parsed_output) throw new Error("Claude devolvió un plan que no entendí. Probá de nuevo.");
+  const ids = new Set(params.pendientes.map((p) => p.id));
+  return { ...r.parsed_output, bloques: r.parsed_output.bloques.filter((b) => ids.has(b.pendiente_id)) };
+}

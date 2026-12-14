@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Agenda de Vichen
 
-## Getting Started
+Agenda personal que se maneja hablando. Junta en un solo lugar:
 
-First, run the development server:
+- **Lo tuyo**: eventos, tiempo ocupado y **descanso** (tiempo protegido), con repeticiones.
+- **Tu rutina fija**: facultad, trabajo, dormir… cada semana, sin cargarla de nuevo.
+- **STOKA**: tus reuniones de STOKA OS aparecen solas (solo lectura, no toca STOKA OS).
+- **Otras agendas**: cualquier link `.ics` (Google Calendar, la agenda de otro emprendimiento).
+- **Pendientes**: una bandeja para tirar lo que tenés en la cabeza; Claude te los reparte en tus huecos libres.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Se usa de cuatro formas:
+
+1. **Voz en la app**: tocás el micrófono, decís «che, el jueves a las 5 tengo dentista y el sábado no me pongas nada»; Claude lo ordena y vos confirmás.
+2. **Hablando con Claude** (Claude Duet o claude.ai): la app es un conector MCP. Le pedís «¿qué tengo mañana?», «¿cuándo estoy libre esta semana?» o «anotame que el martes estoy ocupado a la tarde».
+3. **Widget** en la pantalla de inicio (iPhone con Scriptable: `widget/agenda-iphone.scriptable.js`).
+4. **Avisos** en el celular: antes de cada cosa y un resumen de mañana por la noche.
+
+## Cómo está hecha
+
+- Next.js 15 (App Router) + TypeScript + Tailwind 4, instalable como app (PWA).
+- Supabase: Postgres + Auth, con RLS en todas las tablas. Migraciones en `supabase/migrations`.
+- Claude API (`claude-opus-5-5`, salidas estructuradas) para el dictado y para armar la semana.
+- Hora de Mendoza en todo (`src/lib/tiempo.ts`).
+
+```
+src/lib/agenda.ts     junta eventos, repeticiones, rutina, STOKA e .ics (lógica pura, con tests)
+src/lib/huecos.ts     huecos libres respetando descanso y rutina
+src/lib/claude.ts     dictado → acciones, y plan de la semana
+src/lib/mcp.ts        el conector para Claude (ver_agenda, huecos_libres, agregar, mover, borrar, tachar)
+src/lib/stoka.ts      lee la agenda de STOKA OS por su conector
+src/lib/avisos.ts     qué avisos tocan ahora (lo llama Supabase cada 5 min)
+src/app/(app)/        pantallas: Hoy, Semana, Mes, Organizar, Ajustes
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Puesta en marcha
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. **Supabase**: crear el proyecto y aplicar las migraciones (`supabase link` + `supabase db push`).
+2. **Usuario**: en Supabase → Authentication → Users → Add user (mail y contraseña). No hay registro público.
+3. **Vercel**: importar el repositorio y cargar las variables de `.env.example`.
+4. **Avisos**: después de publicar, en el SQL editor de Supabase:
+   ```sql
+   select public.programar_avisos('https://TU-APP.vercel.app/api/cron/avisos', '<el mismo CRON_SECRET>');
+   ```
+5. **Claude**: en la app, Ajustes → Hablar con Claude → crear conexión, y pegar esa dirección en Claude como conector personalizado.
+6. **Widget**: Ajustes → Widget → crear dirección, y seguir las instrucciones de `widget/agenda-iphone.scriptable.js`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Desarrollo
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm install
+cp .env.example .env.local   # completar
+npm run dev
+npm test                     # tests de la lógica
+npx supabase start           # base local (necesita Docker); aplica las migraciones
+```

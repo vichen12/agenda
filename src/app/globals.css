@@ -1,26 +1,148 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@theme {
+  --color-papel: #faf8f5;
+  --color-tarjeta: #ffffff;
+  --color-tinta: #1c1917;
+  --color-suave: #78716c;
+  --color-tenue: #a8a29e;
+  --color-linea: #ece8e3;
+  --color-hundido: #f3f0ec;
+  --color-acento: #ea580c;
+  --color-acento-suave: #fff1e8;
+  --color-ok: #059669;
+  --color-peligro: #dc2626;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --radius-tarjeta: 1.25rem;
+  --shadow-tarjeta: 0 1px 2px rgb(28 25 23 / 0.04), 0 4px 16px rgb(28 25 23 / 0.04);
+  --shadow-flotante: 0 8px 30px rgb(234 88 12 / 0.35);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --color-papel: #12100e;
+    --color-tarjeta: #1c1917;
+    --color-tinta: #f5f5f4;
+    --color-suave: #a8a29e;
+    --color-tenue: #78716c;
+    --color-linea: #2b2724;
+    --color-hundido: #24201d;
+    --color-acento-suave: #3a1d0c;
   }
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1;
+  min-height: 100dvh;
+  overscroll-behavior-y: none;
+}
+.pb-barra {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+}
+.pt-seguro {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+.pb-seguro {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+input,
+textarea,
+select {
+  font-size: 16px; /* que iPhone no haga zoom al tocar */
+}
+.tarjeta {
+  background: var(--color-tarjeta);
+  border-radius: var(--radius-tarjeta);
+  box-shadow: var(--shadow-tarjeta);
+}
+.campo {
+  width: 100%;
+  border-radius: 0.875rem;
+  background: var(--color-hundido);
+  padding: 0.75rem 0.9rem;
+  outline: none;
+  border: 1px solid transparent;
+}
+.campo:focus {
+  border-color: var(--color-acento);
+  background: var(--color-tarjeta);
+}
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.875rem;
+  padding: 0.75rem 1.1rem;
+  font-weight: 600;
+  transition: transform 0.1s ease, opacity 0.15s ease;
+}
+.boton:active {
+  transform: scale(0.97);
+}
+.boton:disabled {
+  opacity: 0.5;
+}
+.boton-primario {
+  background: var(--color-acento);
+  color: white;
+}
+.boton-suave {
+  background: var(--color-hundido);
+  color: var(--color-tinta);
+}
+.chip {
+  border-radius: 999px;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.875rem;
+  background: var(--color-hundido);
+  color: var(--color-suave);
+  font-weight: 500;
+}
+.chip[data-activo="true"] {
+  background: var(--color-tinta);
+  color: var(--color-papel);
+}
+@keyframes subir {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes latido {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+.anim-subir {
+  animation: subir 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.anim-aparecer {
+  animation: aparecer 0.2s ease;
+}
+.anim-latido {
+  animation: latido 1.6s ease-in-out infinite;
 }

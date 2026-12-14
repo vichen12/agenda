@@ -1,0 +1,36 @@
+import { VistaDia } from "@/components/VistaDia";
+import { cargarAgenda, cargarPendientes } from "@/lib/datos";
+import { porDia } from "@/lib/agenda";
+import { huecosDelDia } from "@/lib/huecos";
+import { sesion } from "@/lib/sesion";
+import { hoy, sumarDias } from "@/lib/tiempo";
+
+export const dynamic = "force-dynamic";
+
+export default async function Hoy({ searchParams }: { searchParams: Promise<{ dia?: string }> }) {
+  const { sb, userId } = await sesion();
+  const q = (await searchParams).dia;
+  const ahora = new Date();
+  const dia = q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : hoy(ahora);
+  const manana = sumarDias(dia, 1);
+  const [ag, pend] = await Promise.all([cargarAgenda(sb, userId, dia, manana), cargarPendientes(sb, userId)]);
+  const dias = porDia(ag.items, dia, manana);
+  const huecos = huecosDelDia(dia, dias.get(dia) ?? [], {
+    desde: ag.prefs.dia_desde,
+    hasta: ag.prefs.dia_hasta,
+    minimoMin: 30,
+    ahora: dia === hoy(ahora) ? ahora : undefined,
+  });
+  return (
+    <VistaDia
+      dia={dia}
+      esHoy={dia === hoy(ahora)}
+      items={dias.get(dia) ?? []}
+      manana={(dias.get(manana) ?? []).filter((i) => i.origen !== "rutina")}
+      pendientes={pend.filter((p) => p.estado === "bandeja" && p.vence && p.vence <= dia)}
+      huecos={huecos}
+      calendarios={ag.calendarios}
+      avisos={ag.avisos}
+    />
+  );
+}
