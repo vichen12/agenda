@@ -36,6 +36,7 @@ src/app/(app)/        pantallas: Hoy, Semana, Mes, Organizar, Ajustes
 ## Puesta en marcha
 
 1. **Supabase**: crear el proyecto y aplicar las migraciones (`supabase link` + `supabase db push`), o pegar `supabase/instalar.sql` entero en el SQL Editor.
+   Si ya la habías creado con una versión anterior y la agenda dice que falta una tabla, pegá **`supabase/completar.sql`**: se puede correr las veces que quieras.
 2. **Usuario**: en Supabase → Authentication → Users → Add user (mail y contraseña), y apagar «Allow new users to sign up» en Authentication → Sign In / Providers. Poné tu mail en `AGENDA_USUARIOS`: cualquier otra cuenta queda afuera.
 3. **Netlify**: Add new site → Import an existing project → GitHub → `vichen12/agenda`. Netlify reconoce Next.js solo (`netlify.toml`). Cargar las variables de `.env.example` en Site configuration → Environment variables y volver a publicar.
 4. **Avisos**: después de publicar, en el SQL editor de Supabase:

@@ -33,7 +33,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       stoka = { conectado: false, error: "Falta la clave secreta de Supabase en el servidor.", puede: false };
     }
   }
-  if (q.stoka === "error" && q.error) stoka = { ...stoka, error: q.error.slice(0, 200) };
+  if (q.stoka === "error" && q.error) {
+    const falta = /could not find the table|does not exist/i.test(q.error);
+    stoka = { ...stoka, error: falta ? "a tu base le falta la tabla para STOKA. Corré supabase/completar.sql en Supabase → SQL Editor y tocá Conectar de nuevo." : q.error.slice(0, 200) };
+  }
   return (
     <>
       <Encabezado href="/ajustes" titulo="Ajustes" bajada="Agendas, rutina, avisos y conexiones" />

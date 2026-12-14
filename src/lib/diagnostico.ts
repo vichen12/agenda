@@ -1,5 +1,6 @@
 // Revisa la instalación antes de mostrar la agenda: si falta algo, la app lo dice en vez de romperse.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { supabaseAdmin } from "./supabase";
 
 export interface Problema {
   que: string;
@@ -43,6 +44,27 @@ export async function diagnosticar(sb: SupabaseClient): Promise<Problema[]> {
       });
     }
   }
+  // Las tablas que solo lee el servidor (no se ven con la sesión del usuario).
+  if (!problemas.some((p) => p.grave) && (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)) {
+    const SOLO_SERVIDOR: [string, string][] = [
+      ["conexion_stoka", "user_id"],
+      ["avisos_enviados", "clave"],
+    ];
+    try {
+      const admin = supabaseAdmin();
+      const r = await Promise.all(SOLO_SERVIDOR.map(([t, col]) => admin.from(t).select(col).limit(1)));
+      const faltanS = SOLO_SERVIDOR.filter((_, i) => faltaTabla(r[i].error)).map(([t]) => t);
+      if (faltanS.length) {
+        problemas.push({
+          que: `A la base le falta una parte (${faltanS.join(", ")}).`,
+          como: "Sin eso no anda Conectar STOKA o los avisos. En Supabase → SQL Editor, pegá entero el archivo supabase/completar.sql del repositorio y tocá Run (se puede correr las veces que quieras). Después recargá.",
+          grave: false,
+        });
+      }
+    } catch {
+      // Sin clave secreta válida: lo avisa el chequeo de abajo o la pantalla de STOKA.
+    }
+  }
   if (!process.env.SUPABASE_SECRET_KEY && !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     problemas.push({
       que: "Falta SUPABASE_SECRET_KEY en Netlify.",
@@ -53,7 +75,7 @@ export async function diagnosticar(sb: SupabaseClient): Promise<Problema[]> {
   if (!process.env.ANTHROPIC_API_KEY) {
     problemas.push({
       que: "Falta ANTHROPIC_API_KEY en Netlify.",
-      como: "Sin ella no anda el dictado ni «Armar mi semana». El resto de la agenda funciona.",
+      como: "Sin ella no andan el dictado, el Resumen ni «Armar mi semana». El resto de la agenda funciona.",
       grave: false,
     });
   }
