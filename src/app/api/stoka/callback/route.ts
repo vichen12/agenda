@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { sesionApi } from "@/lib/sesion";
 import { terminarConexion } from "@/lib/stoka-oauth";
-import { olvidarStoka } from "@/lib/datos";
+import { sincronizar } from "@/lib/stoka-copia";
 import { supabaseAdmin } from "@/lib/supabase";
 import { origenDe } from "@/lib/origen";
 
@@ -21,7 +21,8 @@ export async function GET(req: Request) {
   }
   try {
     await terminarConexion(supabaseAdmin(), s.userId, code, state);
-    olvidarStoka(s.userId);
+    // Primera copia de tus reuniones (si tarda, se completa sola después).
+    await Promise.race([sincronizar(s.sb, s.userId, true).catch(() => {}), new Promise((ok) => setTimeout(ok, 6000))]);
     return NextResponse.redirect(`${origen}/ajustes?stoka=ok`);
   } catch (e) {
     return NextResponse.redirect(`${origen}/ajustes?stoka=error&error=${encodeURIComponent((e as Error).message)}`);

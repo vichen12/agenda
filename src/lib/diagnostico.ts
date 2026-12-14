@@ -64,6 +64,8 @@ async function revisar(sb: SupabaseClient): Promise<Problema[]> {
     const SOLO_SERVIDOR: [string, string][] = [
       ["conexion_stoka", "user_id"],
       ["avisos_enviados", "clave"],
+      ["stoka_copia", "user_id"],
+      ["resumenes", "clave"],
     ];
     try {
       const admin = supabaseAdmin();
@@ -72,7 +74,7 @@ async function revisar(sb: SupabaseClient): Promise<Problema[]> {
       if (faltanS.length) {
         problemas.push({
           que: `A la base le falta una parte (${faltanS.join(", ")}).`,
-          como: "Sin eso no anda Conectar STOKA o los avisos. En Supabase → SQL Editor, pegá entero el archivo supabase/completar.sql del repositorio y tocá Run (se puede correr las veces que quieras). Después recargá.",
+          como: "Sin eso no andan del todo STOKA, los avisos o los resúmenes. En Supabase → SQL Editor, pegá entero el archivo supabase/completar.sql del repositorio y tocá Run (se puede correr las veces que quieras). Después recargá.",
           grave: false,
         });
       }

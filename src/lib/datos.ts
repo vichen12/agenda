@@ -3,9 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { construirAgenda } from "./agenda";
 import { bajarIcs, eventosDeIcs } from "./ics";
-import { eventosStoka, stokaPorVariable } from "./stoka";
-import { tokenStoka } from "./stoka-oauth";
-import { supabaseAdmin } from "./supabase";
+import { enRango, leerCopia } from "./stoka-copia";
 import { enZona, sumarDias } from "./tiempo";
 import {
   COLOR_PROPIO,
@@ -99,10 +97,11 @@ export async function cargarAgenda(
 ): Promise<AgendaCargada> {
   const ini = enZona(desde).toISOString();
   const fin = enZona(sumarDias(hasta, 1)).toISOString();
-  const [calendarios, prefs, rutina, evs] = await Promise.all([
+  const [calendarios, prefs, rutina, copiaStoka, evs] = await Promise.all([
     cargarCalendarios(sb, userId),
     cargarPrefs(sb, userId),
     cargarRutina(sb, userId),
+    leerCopia(sb, userId),
     sb
       .from("eventos")
       .select(COLS_EVENTO)
@@ -116,12 +115,10 @@ export async function cargarAgenda(
   const quiereStoka = prefs.stoka_visible && (!stokaCal || stokaCal.visible);
   const tareasExternas: Promise<void>[] = [];
   let stoka: EventoExterno[] = [];
+  // STOKA sale de la copia guardada en tu base: nunca se espera a STOKA para mostrar nada.
   if (quiereStoka) {
-    tareasExternas.push(
-      stokaConMemoria(userId, desde, hasta)
-        .then((e) => void (stoka = e))
-        .catch((e: Error) => void avisos.push(e.message === "lento" ? "STOKA está tardando: en un ratito aparecen tus reuniones." : "No pude leer la agenda de STOKA ahora.")),
-    );
+    if (!copiaStoka) avisos.push("Falta un paso para guardar STOKA en tu base: corré supabase/completar.sql en Supabase.");
+    else stoka = enRango(copiaStoka.eventos, new Date(ini), new Date(fin));
   }
   const ics: { calendario: Calendario; eventos: EventoExterno[] }[] = [];
   for (const c of calendarios.filter((x) => x.tipo === "ics" && x.visible && x.ics_url)) {
@@ -143,71 +140,4 @@ export async function cargarAgenda(
     ics,
   });
   return { items, calendarios, rutina, prefs, avisos };
-}
-
-/** Token para leer STOKA: el de la variable (si hay) o el de «Conectar STOKA». */
-async function tokenParaStoka(userId: string): Promise<string | null> {
-  if (stokaPorVariable()) return process.env.STOKA_MCP_TOKEN!;
-  let admin;
-  try {
-    admin = supabaseAdmin();
-  } catch {
-    return null; // sin clave secreta configurada: STOKA no se muestra, la agenda sigue
-  }
-  return tokenStoka(admin, userId); // si la conexión venció, tira y la agenda muestra el aviso
-}
-
-// ───────────────────────── memoria de STOKA
-// Pedirle a STOKA OS son tres viajes (iniciar, avisar, pedir eventos) por cada pantalla. Se guarda
-// lo que trajo unos minutos en la memoria del servidor; si está vencido se muestra lo guardado y se
-// actualiza por detrás. Si no hay nada guardado, se espera como mucho 3 segundos.
-const MEMORIA_MS = 3 * 60 * 1000;
-const ESPERA_MS = 3000;
-const memoriaStoka = new Map<string, { hasta: number; eventos: EventoExterno[] }>();
-const enCurso = new Map<string, Promise<EventoExterno[]>>();
-const tokens = new Map<string, { token: string | null; hasta: number }>();
-
-async function tokenRapido(userId: string): Promise<string | null> {
-  const t = tokens.get(userId);
-  if (t && t.hasta > Date.now()) return t.token;
-  const token = await tokenParaStoka(userId);
-  tokens.set(userId, { token, hasta: Date.now() + 5 * 60 * 1000 });
-  return token;
-}
-
-function pedirStoka(userId: string, desde: string, hasta: string): Promise<EventoExterno[]> {
-  const clave = `${userId}|${desde}|${hasta}`;
-  const ya = enCurso.get(clave);
-  if (ya) return ya;
-  const p = tokenRapido(userId)
-    .then((token) => eventosStoka(desde, hasta, token))
-    .then((eventos) => {
-      memoriaStoka.set(clave, { hasta: Date.now() + MEMORIA_MS, eventos });
-      if (memoriaStoka.size > 200) memoriaStoka.delete(memoriaStoka.keys().next().value!);
-      return eventos;
-    })
-    .catch((e) => {
-      tokens.delete(userId); // por si el token venció: la próxima vez se vuelve a leer
-      throw e;
-    })
-    .finally(() => enCurso.delete(clave));
-  enCurso.set(clave, p);
-  return p;
-}
-
-export async function stokaConMemoria(userId: string, desde: string, hasta: string): Promise<EventoExterno[]> {
-  const clave = `${userId}|${desde}|${hasta}`;
-  const guardado = memoriaStoka.get(clave);
-  if (guardado) {
-    if (guardado.hasta < Date.now()) pedirStoka(userId, desde, hasta).catch(() => {});
-    return guardado.eventos;
-  }
-  const pedido = pedirStoka(userId, desde, hasta);
-  return Promise.race([pedido, new Promise<never>((_, no) => setTimeout(() => no(new Error("lento")), ESPERA_MS))]);
-}
-
-/** Después de conectar o desconectar STOKA: que no quede nada viejo en memoria. */
-export function olvidarStoka(userId: string) {
-  tokens.delete(userId);
-  for (const k of memoriaStoka.keys()) if (k.startsWith(userId)) memoriaStoka.delete(k);
 }

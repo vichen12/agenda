@@ -5,6 +5,7 @@ import { enviarPush, pushConfigurado } from "@/lib/push";
 import { supabaseAdmin } from "@/lib/supabase";
 import { hoy, sumarDias } from "@/lib/tiempo";
 import { mismoSecreto } from "@/lib/tokens";
+import { sincronizar } from "@/lib/stoka-copia";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -13,9 +14,15 @@ export async function GET(req: Request) {
   const secreto = process.env.CRON_SECRET;
   const auth = req.headers.get("authorization") ?? "";
   if (!secreto || !mismoSecreto(auth, `Bearer ${secreto}`)) return Response.json({ error: "No autorizado" }, { status: 401 });
+  const admin = supabaseAdmin();
+  // De paso, mantiene al día la copia de STOKA aunque no abras la app (como mucho 8 s).
+  const { data: conectados } = await admin.from("conexion_stoka").select("user_id").not("access_token", "is", null);
+  await Promise.race([
+    Promise.all((conectados ?? []).map((c) => sincronizar(admin, c.user_id).catch(() => null))),
+    new Promise((ok) => setTimeout(ok, 8000)),
+  ]);
   if (!pushConfigurado()) return Response.json({ enviados: 0, nota: "Faltan las claves VAPID" });
 
-  const admin = supabaseAdmin();
   const { data: subs } = await admin.from("push_suscripciones").select("id,user_id,endpoint,p256dh,auth");
   const porUsuario = new Map<string, NonNullable<typeof subs>>();
   for (const s of subs ?? []) porUsuario.set(s.user_id, [...(porUsuario.get(s.user_id) ?? []), s]);

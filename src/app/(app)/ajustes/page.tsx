@@ -3,6 +3,7 @@ import { Ajustes } from "@/components/Ajustes";
 import { Diagnostico } from "@/components/Diagnostico";
 import { diagnosticar } from "@/lib/diagnostico";
 import { Encabezado } from "@/components/Encabezado";
+import { Instalar } from "@/components/Instalar";
 import { cargarCalendarios, cargarPrefs, cargarRutina } from "@/lib/datos";
 import { sesion } from "@/lib/sesion";
 import { stokaPorVariable } from "@/lib/stoka";
@@ -41,6 +42,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
     <>
       <Encabezado href="/ajustes" titulo="Ajustes" bajada="Agendas, rutina, avisos y conexiones" />
       <Diagnostico problemas={problemas} completo={false} />
+      <div className="mb-4">
+        <Instalar />
+      </div>
       <Ajustes
         base={`${proto}://${host}`}
         email={email}

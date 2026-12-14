@@ -5,6 +5,7 @@
 import { CalendarCheck2, Mic, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LineaStoka } from "./LineaStoka";
 import { AJUSTES, ASISTENTE, HABLAR, SECCIONES, activa, type Seccion } from "./secciones";
 
 export function Marca({ tamano = 36 }: { tamano?: number }) {
@@ -43,7 +44,7 @@ export function Barra() {
             <Marca />
             <span className="min-w-0">
               <span className="block text-[17px] font-semibold leading-tight tracking-[-0.02em]">Agenda</span>
-              <span className="block truncate text-[11.5px] text-suave">Tu día, tu semana y STOKA juntos</span>
+              <LineaStoka porDefecto="Tu día, tu semana y STOKA juntos" />
             </span>
           </Link>
           <Link
@@ -84,7 +85,7 @@ export function Barra() {
           <Marca tamano={40} />
           <span className="min-w-0">
             <span className="block text-[17px] font-semibold leading-tight tracking-[-0.02em]">Agenda</span>
-            <span className="block truncate text-[11.5px] text-suave">Tu día, tu semana y STOKA</span>
+            <LineaStoka porDefecto="Tu día, tu semana y STOKA" />
           </span>
         </Link>
         <Link

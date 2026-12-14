@@ -1,5 +1,6 @@
 import { Barra } from "@/components/Barra";
 import { RegistrarSw } from "@/components/RegistrarSw";
+import { SincronizarStoka } from "@/components/SincronizarStoka";
 import { Diagnostico } from "@/components/Diagnostico";
 import { diagnosticar } from "@/lib/diagnostico";
 import { sesion } from "@/lib/sesion";
@@ -15,6 +16,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <main className="pb-barra mx-auto max-w-xl px-4 sm:px-6 lg:max-w-3xl lg:px-10">{children}</main>
       </div>
       <RegistrarSw />
+      <SincronizarStoka />
     </>
   );
 }
