@@ -35,7 +35,7 @@ src/app/(app)/        pantallas: Hoy, Semana, Mes, Organizar, Ajustes
 ## Puesta en marcha
 
 1. **Supabase**: crear el proyecto y aplicar las migraciones (`supabase link` + `supabase db push`), o pegar `supabase/instalar.sql` entero en el SQL Editor.
-2. **Usuario**: en Supabase → Authentication → Users → Add user (mail y contraseña). No hay registro público.
+2. **Usuario**: en Supabase → Authentication → Users → Add user (mail y contraseña), y apagar «Allow new users to sign up» en Authentication → Sign In / Providers. Poné tu mail en `AGENDA_USUARIOS`: cualquier otra cuenta queda afuera.
 3. **Vercel**: importar el repositorio y cargar las variables de `.env.example`.
 4. **Avisos**: después de publicar, en el SQL editor de Supabase:
    ```sql

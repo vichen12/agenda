@@ -3,12 +3,13 @@ import { cache } from "react";
 import { asegurarInicio } from "./datos";
 import { supabaseAdmin, supabaseServidor } from "./supabase";
 import { hashToken } from "./tokens";
+import { usuarioPermitido } from "./env";
 
 /** Usuario con sesión (la app). Sin sesión → al login. Una sola vez por pedido (layout y página la comparten). */
 export const sesion = cache(async () => {
   const sb = await supabaseServidor();
   const { data } = await sb.auth.getUser();
-  if (!data.user) redirect("/login");
+  if (!data.user || !usuarioPermitido(data.user.email)) redirect("/login");
   await asegurarInicio(sb, data.user.id);
   return { sb, userId: data.user.id, email: data.user.email ?? "" };
 });
@@ -17,7 +18,7 @@ export const sesion = cache(async () => {
 export async function sesionApi() {
   const sb = await supabaseServidor();
   const { data } = await sb.auth.getUser();
-  if (!data.user) return null;
+  if (!data.user || !usuarioPermitido(data.user.email)) return null;
   return { sb, userId: data.user.id };
 }
 

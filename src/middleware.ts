@@ -2,12 +2,13 @@
 // Las rutas de API que entran por token propio (Claude, widget, avisos) quedan afuera.
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { clavePublica, supabaseUrl, usuarioPermitido } from "@/lib/env";
 
 const PUBLICAS = ["/login", "/auth", "/api/mcp", "/api/widget", "/api/cron", "/manifest.webmanifest", "/sw.js"];
 
 export async function middleware(req: NextRequest) {
   let res = NextResponse.next({ request: req });
-  const sb = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+  const sb = createServerClient(supabaseUrl(), clavePublica(), {
     cookies: {
       getAll: () => req.cookies.getAll(),
       setAll: (lista) => {
@@ -19,6 +20,16 @@ export async function middleware(req: NextRequest) {
   });
   const { data } = await sb.auth.getUser();
   const ruta = req.nextUrl.pathname;
+  if (data.user && !usuarioPermitido(data.user.email)) {
+    await sb.auth.signOut();
+    if (ruta.startsWith("/api/")) return NextResponse.json({ error: "Sin acceso" }, { status: 403 });
+    const url = req.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = "?sin-acceso=1";
+    const r = NextResponse.redirect(url);
+    for (const c of res.cookies.getAll()) r.cookies.set(c);
+    return r;
+  }
   if (!data.user && !PUBLICAS.some((p) => ruta.startsWith(p))) {
     if (ruta.startsWith("/api/")) return NextResponse.json({ error: "Sin sesión" }, { status: 401 });
     const url = req.nextUrl.clone();

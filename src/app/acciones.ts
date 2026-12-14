@@ -382,8 +382,13 @@ export async function entrar(_: unknown, form: FormData): Promise<{ error?: stri
   if (!email || !password) return { error: "Completá mail y contraseña." };
   const { supabaseServidor } = await import("@/lib/supabase");
   const sb = await supabaseServidor();
-  const { error } = await sb.auth.signInWithPassword({ email, password });
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
   if (error) return { error: "Mail o contraseña incorrectos." };
+  const { usuarioPermitido } = await import("@/lib/env");
+  if (!usuarioPermitido(data.user?.email)) {
+    await sb.auth.signOut();
+    return { error: "Esta cuenta no tiene acceso a la agenda." };
+  }
   redirect("/");
 }
 

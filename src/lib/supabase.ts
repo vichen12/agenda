@@ -3,13 +3,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { clavePublica, claveSecreta, supabaseUrl } from "./env";
 
-const URL_SB = () => process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const ANON = () => process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
 export async function supabaseServidor() {
   const store = await cookies();
-  return createServerClient(URL_SB(), ANON(), {
+  return createServerClient(supabaseUrl(), clavePublica(), {
     cookies: {
       getAll: () => store.getAll(),
       setAll: (lista) => {
@@ -24,7 +23,5 @@ export async function supabaseServidor() {
 }
 
 export function supabaseAdmin() {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!key) throw new Error("Falta SUPABASE_SERVICE_ROLE_KEY");
-  return createClient(URL_SB(), key, { auth: { persistSession: false, autoRefreshToken: false } });
+  return createClient(supabaseUrl(), claveSecreta(), { auth: { persistSession: false, autoRefreshToken: false } });
 }
