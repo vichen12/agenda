@@ -12,6 +12,7 @@ import {
   LogOut,
   Plus,
   RefreshCw,
+  CalendarSync,
   Repeat,
   Smartphone,
   Sparkles,
@@ -42,6 +43,9 @@ import type {
 } from "@/lib/tipos";
 import { Chip, type Tono } from "./Chip";
 import { Hoja } from "./Hoja";
+
+const GOOGLE = "Google Calendar";
+const APK = "https://github.com/vichen12/agenda/releases/latest/download/agenda.apk";
 
 const COLORES = [
   "#ea580c",
@@ -219,11 +223,11 @@ export function Ajustes(p: {
     setPush("apagado");
   }
 
-  async function nuevaConexion(alcance: "claude" | "widget", reemplazar = false) {
+  async function nuevaConexion(alcance: "claude" | "widget" | "calendario", reemplazar = false) {
     setError(null);
     const r = await crearConexion(
-      alcance === "claude" ? "Claude" : "Widget",
-      alcance,
+      alcance === "claude" ? "Claude" : alcance === "calendario" ? GOOGLE : "Widget",
+      alcance === "calendario" ? "widget" : alcance,
       reemplazar,
     );
     if (!r.ok) return setError(r.error);
@@ -232,7 +236,8 @@ export function Ajustes(p: {
   }
 
   const claudes = p.conexiones.filter((c) => c.alcance === "claude");
-  const widgets = p.conexiones.filter((c) => c.alcance === "widget");
+  const widgets = p.conexiones.filter((c) => c.alcance === "widget" && c.nombre !== GOOGLE);
+  const calendarios = p.conexiones.filter((c) => c.alcance === "widget" && c.nombre === GOOGLE);
 
   return (
     <div className="space-y-4">
@@ -551,6 +556,70 @@ export function Ajustes(p: {
             Crear dirección para el widget
           </button>
         )}
+      </Seccion>
+
+      <Seccion
+        titulo="Google Calendar"
+        tono="azul"
+        icono={CalendarSync}
+        ayuda="Un link secreto con tu agenda y tus reuniones de STOKA. Lo sumás una vez en Google Calendar y lo ves ahí y en su widget. Solo sirve para leer."
+      >
+        {token?.alcance === "calendario" ? (
+          <div className="space-y-3">
+            <p className="text-sm">Copiá este link ahora: no se vuelve a mostrar.</p>
+            <Copiable texto={`${p.base}/api/calendario?t=${token.valor}`} />
+            <ol className="space-y-2 text-[14px] leading-relaxed">
+              <li>
+                <b>1.</b> En la compu, abrí <b>calendar.google.com</b>.
+              </li>
+              <li>
+                <b>2.</b> A la izquierda, en <b>Otros calendarios</b>, tocá <b>+</b> → <b>Desde URL</b>.
+              </li>
+              <li>
+                <b>3.</b> Pegá el link y tocá <b>Agregar calendario</b>. En unos minutos aparece también en el celu y en el widget de Google Calendar.
+              </li>
+            </ol>
+            <p className="text-xs text-suave">Google lo actualiza solo, cada algunas horas.</p>
+          </div>
+        ) : calendarios.length ? (
+          <div className="space-y-3">
+            <div className="text-sm font-medium">Link creado</div>
+            <div className="flex gap-2">
+              <button className="boton flex-1" onClick={() => nuevaConexion("calendario", true)}>
+                <RefreshCw className="h-4 w-4" /> Cambiar link
+              </button>
+              <button className="boton boton-peligro flex-1" onClick={() => calendarios.forEach((c) => hacer(() => revocarConexion(c.id)))}>
+                Anular
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button className="boton boton-suave w-full" onClick={() => nuevaConexion("calendario")}>
+            Crear link para Google Calendar
+          </button>
+        )}
+      </Seccion>
+
+      <Seccion
+        titulo="App de Android con widget"
+        tono="verde"
+        icono={Smartphone}
+        ayuda="La agenda como app de Android, con un widget para la pantalla de inicio que muestra hoy y mañana."
+      >
+        <a href={APK} className="boton boton-primario w-full !h-12">
+          <Download className="h-[18px] w-[18px]" /> Descargar app de Android
+        </a>
+        <ol className="mt-4 space-y-2 text-[14px] leading-relaxed">
+          <li>
+            <b>1.</b> Abrí el archivo que se bajó (agenda.apk). Si Android pregunta, permití <b>instalar apps de esta fuente</b>.
+          </li>
+          <li>
+            <b>2.</b> Abrí la app y entrá con tu mail, como acá.
+          </li>
+          <li>
+            <b>3.</b> Para el widget: mantené apretada la pantalla de inicio → <b>Widgets</b> → <b>Agenda</b>. Te pide la dirección del widget: creala o cambiala acá abajo en <b>Widget</b> y pegala.
+          </li>
+        </ol>
       </Seccion>
 
       <section className="anim-entrar tarjeta flex flex-wrap items-center gap-3 p-4">

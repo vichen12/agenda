@@ -22,7 +22,9 @@ function cliente() {
 // ───────────────────────── dictado
 
 export const AccionSchema = z.object({
-  tipo: z.enum(["evento", "ocupado", "descanso", "pendiente"]),
+  tipo: z.enum(["evento", "ocupado", "descanso", "pendiente", "mover", "borrar"]),
+  evento_id: z.string().nullable().describe("Solo mover/borrar: el id de un evento propio de su agenda (el que va entre [id:…])"),
+  destino: z.enum(["personal", "stoka"]).describe("Solo eventos: 'stoka' si es una reunión de STOKA (del trabajo en STOKA) y la quiere en la agenda de STOKA OS; si no, 'personal'"),
   titulo: z.string(),
   dia: z.string().nullable().describe("AAAA-MM-DD. Para pendientes sin fecha: null"),
   desde: z.string().nullable().describe("HH:MM en hora de Mendoza, o null si es todo el día o un pendiente"),
@@ -55,7 +57,8 @@ function resumenAgenda(items: ItemAgenda[]): string {
       lineas.push(`${fmtDiaLargo(d)} (${d}):`);
     }
     const hora = it.todoElDia ? "todo el día" : `${fmtHora(new Date(it.inicio))}-${fmtHora(new Date(it.fin))}`;
-    lineas.push(`  - ${hora} ${it.titulo} [${it.calendario.nombre}${it.tipo === "descanso" ? ", descanso" : ""}]`);
+    const id = it.origen === "propio" && it.filaId ? ` [id:${it.filaId}${it.repite ? ", se repite" : ""}]` : "";
+    lineas.push(`  - ${hora} ${it.titulo} [${it.calendario.nombre}${it.tipo === "descanso" ? ", descanso" : ""}]${id}`);
   }
   return lineas.join("\n");
 }
@@ -72,6 +75,8 @@ Reglas:
 - Si no dice cuándo termina un evento, poné una hora de duración. Si dice "a la mañana", "a la tarde" o "a la noche" sin hora, usá 09:00-13:00, 14:00-19:00 o 20:00-23:00.
 - Días relativos ("mañana", "el jueves", "la semana que viene") se calculan desde la fecha de hoy que te paso. "El jueves" es el próximo jueves (hoy incluido si hoy es jueves y la hora no pasó).
 - Si pregunta algo ("¿qué tengo mañana?", "¿cuándo estoy libre?"), contestá en "respuesta" mirando su agenda y no inventes acciones.
+- Para cambiar algo que ya está ("movela a las 11", "pasá el dentista al viernes"), usá "mover" con su evento_id y el nuevo dia/desde/hasta (lo que no cambia, repetilo igual). Para sacarlo ("borrá la de mañana"), usá "borrar" con su evento_id. En "titulo" poné el nombre del evento. Solo se pueden mover o borrar los que tienen [id:…]; las reuniones de STOKA se cambian en STOKA OS: decilo en "respuesta".
+- "destino": "stoka" cuando es una reunión de trabajo de STOKA ("agendá en STOKA…", "reunión con un cliente de STOKA"); si no está claro, "personal" (él lo puede cambiar antes de confirmar).
 - No inventes datos que no dijo. Si algo es ambiguo, elegí lo más probable y aclaralo en "respuesta".
 - "respuesta" es corta, cálida y en voseo: qué vas a cargar o la respuesta a su pregunta. Sin emojis.`;
 

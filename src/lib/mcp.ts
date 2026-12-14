@@ -120,7 +120,18 @@ export function crearServidorMcp(sb: SupabaseClient, userId: string): McpServer 
         "Carga una o varias cosas. tipo: evento (día y hora), ocupado (tiempo tomado), descanso (tiempo protegido) " +
         "o pendiente (algo para hacer, con día límite opcional en 'dia'). Horas HH:MM de Mendoza. " +
         "repetir: no, diario, semanal, lunes_a_viernes o mensual. calendario: nombre de un calendario propio o null.",
-      inputSchema: { acciones: z.array(AccionSchema).min(1).max(30) },
+      inputSchema: {
+        acciones: z
+          .array(
+            AccionSchema.extend({
+              tipo: z.enum(["evento", "ocupado", "descanso", "pendiente"]),
+              evento_id: z.string().nullable().optional(),
+              destino: z.enum(["personal", "stoka"]).optional(),
+            }),
+          )
+          .min(1)
+          .max(30),
+      },
     },
     async ({ acciones }) => {
       try {

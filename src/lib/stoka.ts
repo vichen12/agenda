@@ -1,5 +1,5 @@
-// Las reuniones de STOKA OS, solo para ver. Habla con el conector de STOKA OS (el mismo que usa
-// Claude) con una conexión personal: STOKA_MCP_TOKEN. Nunca escribe nada en STOKA OS.
+// Las reuniones de STOKA OS. Habla con el conector de STOKA OS (el mismo que usa Claude) con tu
+// conexión de «Conectar STOKA». Solo escribe en STOKA OS cuando confirmás una reunión nueva.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { EventoExterno } from "./tipos";
@@ -57,6 +57,42 @@ export async function eventosStoka(desde: string, hasta: string, token: string |
     const filas = JSON.parse(bloque.text);
     if (!Array.isArray(filas)) throw new Error("Respuesta inesperada de STOKA OS");
     return normalizarStoka(filas);
+  } finally {
+    await client.close().catch(() => {});
+  }
+}
+
+/** Crea una reunión en STOKA OS (create_evento). Si la conexión es de solo ver, tira un error claro. */
+export async function crearEventoStoka(
+  token: string,
+  e: { titulo: string; inicio: Date; fin: Date | null; todoElDia: boolean; lugar?: string | null; notas?: string | null },
+): Promise<void> {
+  const url = new URL(process.env.STOKA_MCP_URL || URL_DEFAULT);
+  const transport = new StreamableHTTPClientTransport(url, { requestInit: { headers: { Authorization: `Bearer ${token}` } } });
+  const client = new Client({ name: "agenda-vichen", version: "1.0.0" });
+  const tiempo = AbortSignal.timeout(9000);
+  try {
+    await client.connect(transport, { signal: tiempo });
+    const r = await client.callTool(
+      {
+        name: "create_evento",
+        arguments: {
+          titulo: e.titulo,
+          starts_at: e.inicio.toISOString(),
+          ...(e.fin && !e.todoElDia ? { ends_at: e.fin.toISOString() } : {}),
+          todo_el_dia: e.todoElDia,
+          ...(e.lugar ? { ubicacion: e.lugar } : {}),
+          ...(e.notas ? { descripcion: e.notas } : {}),
+        },
+      },
+      undefined,
+      { signal: tiempo },
+    );
+    const texto = (r.content as { type: string; text?: string }[] | undefined)?.find((c) => c.type === "text")?.text ?? "";
+    if (r.isError) {
+      if (/permis|scope|lectura|solo ver|forbidden|403/i.test(texto)) throw new Error("Tu conexión con STOKA es de solo ver: en STOKA OS → Configuración → Mis conexiones, dale permiso para editar.");
+      throw new Error(texto || "STOKA OS no creó la reunión.");
+    }
   } finally {
     await client.close().catch(() => {});
   }

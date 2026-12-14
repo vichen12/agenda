@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import * as z from "zod/v4";
 import { guardarAcciones } from "@/lib/acciones";
+import { crearEventoStoka } from "@/lib/stoka";
+import { sincronizar } from "@/lib/stoka-copia";
 import { AccionSchema, type Accion } from "@/lib/claude";
 import { cargarCalendarios } from "@/lib/datos";
 import { sesionApi } from "@/lib/sesion";
@@ -102,8 +104,19 @@ export async function cargarDictado(acciones: Accion[]): Promise<Res<{ cargados:
     const lista = z.array(AccionSchema).max(30).parse(acciones);
     const { sb, userId } = await conSesion();
     const cals = await cargarCalendarios(sb, userId);
-    const r = await guardarAcciones(sb, userId, lista, cals, "voz");
-    return listo({ cargados: r.eventos.length + r.pendientes.length, errores: r.errores });
+    // Reuniones para STOKA: se crean en STOKA OS con tu conexión y después se actualiza la copia.
+    let enStoka = false;
+    const crearEnStoka = async (e: Parameters<typeof crearEventoStoka>[1]) => {
+      const { tokenStoka } = await import("@/lib/stoka-oauth");
+      const { supabaseAdmin } = await import("@/lib/supabase");
+      const token = process.env.STOKA_MCP_TOKEN || (await tokenStoka(supabaseAdmin(), userId));
+      if (!token) throw new Error("STOKA no está conectado: conectalo en Ajustes.");
+      await crearEventoStoka(token, e);
+      enStoka = true;
+    };
+    const r = await guardarAcciones(sb, userId, lista, cals, "voz", crearEnStoka);
+    if (enStoka) await sincronizar(sb, userId, true).catch(() => {});
+    return listo({ cargados: r.eventos.length + r.pendientes.length + r.otros.length, errores: r.errores });
   } catch (err) {
     return falla(err);
   }
@@ -330,7 +343,7 @@ export async function crearConexion(nombre: string, alcance: "claude" | "widget"
     const { sb, userId } = await conSesion();
     // «Cambiar dirección»: la vieja deja de andar en el acto.
     if (reemplazar) {
-      const { error } = await sb.from("conexiones").update({ revocada: true }).eq("user_id", userId).eq("alcance", a).eq("revocada", false);
+      const { error } = await sb.from("conexiones").update({ revocada: true }).eq("user_id", userId).eq("alcance", a).eq("nombre", n).eq("revocada", false);
       if (error) throw new Error(error.message);
     }
     const token = nuevoToken(a === "claude" ? "cl" : "wg");

@@ -1,7 +1,9 @@
 // Pasa las acciones (de la voz, de Claude Duet o de la app) a filas de la base.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Accion } from "./claude";
-import { enZona, sumarDias, hoy } from "./tiempo";
+import { diaClave, enZona, sumarDias, hoy } from "./tiempo";
+
+const hoyDe = (iso: string) => diaClave(new Date(iso));
 import type { Calendario } from "./tipos";
 
 const DIAS_RRULE = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
@@ -33,7 +35,31 @@ export function reglaRepeticion(repetir: Accion["repetir"], inicio: Date, diaLoc
 export interface ResultadoGuardar {
   eventos: { id: string; titulo: string; inicio: string; todo_el_dia: boolean }[];
   pendientes: { id: string; titulo: string }[];
+  /** Movidos, borrados o creados en STOKA. */
+  otros: string[];
   errores: string[];
+}
+
+/** Lo que llega para guardar: de la app trae evento_id y destino; de Claude por MCP, a veces no. */
+export type AccionEntrada = Omit<Accion, "evento_id" | "destino"> & { evento_id?: string | null; destino?: "personal" | "stoka" };
+
+/** Para crear una reunión en STOKA OS (lo arma quien llama, que tiene la conexión). */
+export type CrearEnStoka = (e: { titulo: string; inicio: Date; fin: Date | null; todoElDia: boolean; lugar?: string | null; notas?: string | null }) => Promise<void>;
+
+/** Día y horas de una acción → inicio y fin. */
+function tiempos(a: AccionEntrada, diaBase?: string) {
+  const dia = a.dia && DIA.test(a.dia) ? a.dia : (diaBase ?? hoy());
+  let inicio: Date;
+  let fin: Date;
+  if (a.todo_el_dia || !a.desde || !HORA.test(a.desde)) {
+    inicio = enZona(dia);
+    fin = enZona(sumarDias(dia, 1));
+  } else {
+    inicio = enZona(dia, a.desde);
+    fin = a.hasta && HORA.test(a.hasta) ? enZona(dia, a.hasta) : new Date(inicio.getTime() + 3600000);
+    if (fin <= inicio) fin = new Date(fin.getTime() + 86400000); // "de 23 a 1"
+  }
+  return { dia, inicio, fin, todoElDia: a.todo_el_dia || !a.desde };
 }
 
 const HORA = /^([01]?\d|2[0-3]):[0-5]\d$/;
@@ -42,11 +68,12 @@ const DIA = /^\d{4}-\d{2}-\d{2}$/;
 export async function guardarAcciones(
   sb: SupabaseClient,
   userId: string,
-  acciones: Accion[],
+  acciones: AccionEntrada[],
   calendarios: Calendario[],
   origen: "voz" | "claude" | "app",
+  crearEnStoka?: CrearEnStoka,
 ): Promise<ResultadoGuardar> {
-  const res: ResultadoGuardar = { eventos: [], pendientes: [], errores: [] };
+  const res: ResultadoGuardar = { eventos: [], pendientes: [], otros: [], errores: [] };
   const propios = calendarios.filter((c) => c.tipo === "propio");
   const porNombre = (n: string | null) =>
     (n && propios.find((c) => c.nombre.toLowerCase() === n.toLowerCase())) || propios[0] || null;
@@ -58,6 +85,53 @@ export async function guardarAcciones(
       continue;
     }
     const cal = porNombre(a.calendario);
+
+    // Cambiar o sacar algo que ya está (solo eventos propios de este usuario).
+    if (a.tipo === "mover" || a.tipo === "borrar") {
+      if (!a.evento_id) {
+        res.errores.push(`«${titulo}»: no sé cuál es en tu agenda.`);
+        continue;
+      }
+      const { data: ev } = await sb.from("eventos").select("id,inicio,fin,rrule").eq("id", a.evento_id).eq("user_id", userId).maybeSingle();
+      if (!ev) {
+        res.errores.push(`«${titulo}»: no lo encontré en tu agenda.`);
+        continue;
+      }
+      if (a.tipo === "borrar") {
+        const { error } = await sb.from("eventos").delete().eq("id", ev.id).eq("user_id", userId);
+        if (error) res.errores.push(`«${titulo}»: ${error.message}`);
+        else res.otros.push(`Borré «${titulo}»`);
+        continue;
+      }
+      // Si se repite, se cambia la hora de toda la serie pero no el día en que arranca.
+      // Sin día nuevo, queda el mismo día que tenía.
+      const base = ev.rrule ? tiempos({ ...a, dia: hoyDe(ev.inicio) }) : tiempos(a, hoyDe(ev.inicio));
+      const { error } = await sb
+        .from("eventos")
+        .update({ inicio: base.inicio.toISOString(), fin: base.fin.toISOString(), todo_el_dia: base.todoElDia })
+        .eq("id", ev.id)
+        .eq("user_id", userId);
+      if (error) res.errores.push(`«${titulo}»: ${error.message}`);
+      else res.otros.push(`Moví «${titulo}»`);
+      continue;
+    }
+
+    // Reunión en STOKA OS.
+    if (a.tipo === "evento" && a.destino === "stoka") {
+      if (!crearEnStoka) {
+        res.errores.push(`«${titulo}»: desde acá no puedo crear reuniones en STOKA.`);
+        continue;
+      }
+      const t = tiempos(a);
+      try {
+        await crearEnStoka({ titulo, inicio: t.inicio, fin: t.todoElDia ? null : t.fin, todoElDia: t.todoElDia, lugar: a.lugar, notas: a.notas });
+        res.otros.push(`Creé «${titulo}» en STOKA`);
+      } catch (e) {
+        res.errores.push(`«${titulo}»: ${(e as Error).message}`);
+      }
+      continue;
+    }
+
     if (a.tipo === "pendiente") {
       const { data, error } = await sb
         .from("pendientes")
@@ -78,18 +152,7 @@ export async function guardarAcciones(
       continue;
     }
 
-    const dia = a.dia && DIA.test(a.dia) ? a.dia : hoy();
-    let inicio: Date;
-    let fin: Date;
-    if (a.todo_el_dia || !a.desde || !HORA.test(a.desde)) {
-      inicio = enZona(dia);
-      fin = enZona(sumarDias(dia, 1));
-    } else {
-      inicio = enZona(dia, a.desde);
-      fin = a.hasta && HORA.test(a.hasta) ? enZona(dia, a.hasta) : new Date(inicio.getTime() + 3600000);
-      if (fin <= inicio) fin = new Date(fin.getTime() + 86400000); // "de 23 a 1"
-    }
-    const todoElDia = a.todo_el_dia || !a.desde;
+    const { dia, inicio, fin, todoElDia } = tiempos(a);
     const { data, error } = await sb
       .from("eventos")
       .insert({

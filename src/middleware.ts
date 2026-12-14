@@ -4,7 +4,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { clavePublica, supabaseUrl, usuarioPermitido } from "@/lib/env";
 
-const PUBLICAS = ["/login", "/auth", "/api/mcp", "/api/widget", "/api/cron", "/manifest.webmanifest", "/sw.js"];
+const PUBLICAS = ["/login", "/auth", "/api/mcp", "/api/widget", "/api/calendario", "/api/cron", "/.well-known", "/descargas", "/manifest.webmanifest", "/sw.js"];
 
 export async function middleware(req: NextRequest) {
   let res = NextResponse.next({ request: req });
