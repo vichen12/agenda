@@ -1,5 +1,6 @@
 -- Instalación de la base de la agenda en un proyecto de Supabase nuevo.
 -- Pegá TODO este archivo en Supabase → SQL Editor → Run. Se genera juntando supabase/migrations.
+-- Si ya lo corriste y te dice «already exists», la base ya está creada: no hace falta repetirlo.
 
 -- ═════ supabase/migrations/20261214000001_agenda.sql
 -- Agenda personal de Vichen: esquema inicial.
