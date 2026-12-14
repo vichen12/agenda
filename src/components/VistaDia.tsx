@@ -1,16 +1,17 @@
 "use client";
-import { AlertTriangle, CalendarCheck2, ChevronLeft, ChevronRight, Circle, Clock, ListTodo, Mic, NotebookText, Plus, Sparkles, Sun } from "lucide-react";
+import { AlertTriangle, CalendarCheck2, ChevronLeft, ChevronRight, Circle, Clock, ListTodo, MessageCircle, Mic, Plus, Sparkles, Sun } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { marcarPendiente } from "@/app/acciones";
 import { diaRelativo, fmtDiaLargo, fmtHora, hoy, lunesDe, sumarDias } from "@/lib/tiempo";
 import type { Calendario, Hueco, ItemAgenda, PendienteFila } from "@/lib/tipos";
-import { abrirVoz } from "./Barra";
+import { HABLAR } from "./secciones";
 import { Chip, type Tono } from "./Chip";
 import { EditorEvento } from "./EditorEvento";
 import { Item } from "./Item";
-import { abrirResumen } from "./Resumen";
+import { ResumenTarjeta } from "./ResumenTarjeta";
+import { huella } from "@/lib/huella";
 
 const LETRAS = ["L", "M", "M", "J", "V", "S", "D"];
 
@@ -93,7 +94,7 @@ export function VistaDia(p: {
       {/* ── Saludo ───────────────────────────────────────────────────── */}
       <section {...entra(0)} className="anim-entrar tarjeta tarjeta-luz p-5 sm:p-8">
         <div className="flex items-center justify-between gap-3">
-          <span className="inline-flex min-w-0 items-center gap-2 rounded-full border border-linea bg-white/80 px-3 py-1 text-xs font-medium backdrop-blur">
+          <span className="inline-flex min-w-0 items-center gap-2 rounded-full border border-linea bg-white/80 px-3 py-1 text-xs font-medium">
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-acento" />
             <span className="truncate first-letter:uppercase">{fmtDiaLargo(p.dia)}</span>
           </span>
@@ -108,13 +109,10 @@ export function VistaDia(p: {
         </div>
         <h1 className="mt-5 text-[2.1rem] sm:mt-7 sm:text-[2.3rem] font-semibold leading-[1.05] tracking-[-0.03em] first-letter:uppercase sm:text-[2.8rem]">{titulo}</h1>
         <p className="mt-2 max-w-[44ch] text-[15.5px] text-suave">{frase}</p>
-        <div className="mt-5 grid grid-cols-3 gap-2 sm:mt-6 sm:flex sm:flex-wrap sm:gap-2.5">
-          <button className="boton boton-primario !h-12 !px-3 sm:!px-5" onClick={abrirVoz}>
-            <Mic className="h-[18px] w-[18px]" /> Dictar
-          </button>
-          <button className="boton !h-12 !px-3 sm:!px-5" onClick={() => abrirResumen("dia", p.dia)}>
-            <NotebookText className="h-[18px] w-[18px] text-acento" /> Resumen
-          </button>
+        <div className="mt-5 grid grid-cols-2 gap-2 sm:mt-6 sm:flex sm:flex-wrap sm:gap-2.5">
+          <Link href={HABLAR} className="boton boton-primario !h-12 !px-3 sm:!px-5">
+            <Mic className="h-[18px] w-[18px]" /> Hablar
+          </Link>
           <button className="boton !h-12 !px-3 sm:!px-5" onClick={() => setEditor({ abierto: true, item: null })}>
             <Plus className="h-[18px] w-[18px]" /> Agregar
           </button>
@@ -148,8 +146,12 @@ export function VistaDia(p: {
           <Sun className="h-4 w-4" /> Volver a hoy
         </Link>
       )}
+      <div className="mt-3">
+        <ResumenTarjeta alcance="dia" dia={p.dia} firmaLocal={huella([...p.items.map((i) => i.clave + i.inicio + i.titulo), ...p.pendientes.map((x) => x.id)])} />
+      </div>
+
       {/* ── Tres números ─────────────────────────────────────────────── */}
-      <ul className="mt-3 grid grid-cols-3 gap-2.5 sm:gap-3">
+      <ul className="grid grid-cols-3 gap-2.5 sm:gap-3">
         {kpis.map((k, i) => (
           <li key={k.titulo} {...entra(0.06 + i * 0.04)} className="anim-entrar tarjeta !rounded-[24px] p-3.5 sm:p-5">
             <Chip Icono={k.Icono} tono={k.tono} tamano="sm" />
@@ -194,9 +196,9 @@ export function VistaDia(p: {
             <Chip Icono={Sun} tono="ambar" tamano="lg" className="!h-16 !w-16 !rounded-3xl [&>svg]:!h-8 [&>svg]:!w-8" />
             <p className="text-lg font-semibold">Nada por ahora</p>
             <p className="max-w-[34ch] text-sm text-suave">Tocá el micrófono y contame qué tenés: lo ordeno solo.</p>
-            <button className="boton boton-suave mt-1" onClick={abrirVoz}>
-              <Mic className="h-4 w-4" /> Dictar
-            </button>
+            <Link href={HABLAR} className="boton boton-suave mt-1">
+              <MessageCircle className="h-4 w-4" /> Contarle a Claude
+            </Link>
           </div>
         ) : (
           <div className="space-y-2.5">

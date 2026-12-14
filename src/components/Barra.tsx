@@ -5,11 +5,7 @@
 import { CalendarCheck2, Mic, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AJUSTES, SECCIONES, activa, type Seccion } from "./secciones";
-
-export function abrirVoz() {
-  window.dispatchEvent(new Event("agenda:voz"));
-}
+import { AJUSTES, ASISTENTE, HABLAR, SECCIONES, activa, type Seccion } from "./secciones";
 
 export function Marca({ tamano = 36 }: { tamano?: number }) {
   return (
@@ -41,7 +37,7 @@ export function Barra() {
   return (
     <>
       {/* ── Celular: cabecera ─────────────────────────────────────────── */}
-      <header className="pt-seguro sticky top-0 z-30 border-b border-linea bg-white/85 backdrop-blur-xl lg:hidden">
+      <header className="pt-seguro sticky top-0 z-30 border-b border-linea bg-white/95 lg:hidden">
         <div className="mx-auto flex h-[60px] max-w-xl items-center gap-3 px-4">
           <Link href="/" className="flex min-w-0 items-center gap-2.5">
             <Marca />
@@ -63,19 +59,19 @@ export function Barra() {
 
       {/* ── Celular: barra de cinco ───────────────────────────────────── */}
       <nav aria-label="Secciones" className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 lg:hidden">
-        <div className="relative mx-auto grid h-[68px] max-w-xl grid-cols-5 items-center rounded-[26px] border border-linea bg-white/92 px-1.5 shadow-[0_20px_50px_-22px_rgba(15,16,32,.5)] backdrop-blur-2xl">
+        <div className="relative mx-auto grid h-[68px] max-w-xl grid-cols-5 items-center rounded-[26px] border border-linea bg-white/[.97] px-1.5 shadow-[0_20px_50px_-22px_rgba(15,16,32,.5)]">
           <Pestana s={hoy} on={activa(ruta, hoy.href)} />
           <Pestana s={semana} on={activa(ruta, semana.href)} />
           <div className="relative flex justify-center">
-            <button onClick={abrirVoz} aria-label="Dictar" className="group -mt-9 flex flex-col items-center gap-1 outline-none">
+            <Link href={HABLAR} aria-label="Hablar con Claude" aria-current={activa(ruta, ASISTENTE.href) ? "page" : undefined} className="group -mt-9 flex flex-col items-center gap-1 outline-none">
               <span
                 className="grid h-[62px] w-[62px] place-items-center rounded-[22px] text-white shadow-[var(--shadow-flotante)] transition-transform duration-200 group-active:scale-95"
                 style={{ background: "var(--degradado-central)" }}
               >
                 <Mic className="h-7 w-7" strokeWidth={2.2} />
               </span>
-              <span className="text-[11px] font-medium leading-none text-suave">Dictar</span>
-            </button>
+              <span className={`text-[11px] font-medium leading-none ${activa(ruta, ASISTENTE.href) ? "text-tinta" : "text-suave"}`}>Claude</span>
+            </Link>
           </div>
           <Pestana s={mes} on={activa(ruta, mes.href)} />
           <Pestana s={organizar} on={activa(ruta, organizar.href)} />
@@ -83,7 +79,7 @@ export function Barra() {
       </nav>
 
       {/* ── Escritorio: riel flotante ─────────────────────────────────── */}
-      <aside className="fixed inset-y-4 left-4 z-30 hidden w-[252px] flex-col overflow-hidden rounded-[28px] border border-linea bg-white/86 px-3 pb-3 pt-4 shadow-[0_24px_60px_-34px_rgba(15,16,32,.45)] backdrop-blur-2xl lg:flex">
+      <aside className="fixed inset-y-4 left-4 z-30 hidden w-[252px] flex-col overflow-hidden rounded-[28px] border border-linea bg-white/95 px-3 pb-3 pt-4 shadow-[0_24px_60px_-34px_rgba(15,16,32,.45)] lg:flex">
         <Link href="/" className="mb-5 flex items-center gap-3 px-2.5">
           <Marca tamano={40} />
           <span className="min-w-0">
@@ -91,19 +87,19 @@ export function Barra() {
             <span className="block truncate text-[11.5px] text-suave">Tu día, tu semana y STOKA</span>
           </span>
         </Link>
-        <button
-          onClick={abrirVoz}
+        <Link
+          href={HABLAR}
           className="mb-5 flex h-11 items-center gap-2.5 rounded-2xl px-3.5 text-[14.5px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(91,91,246,.85),inset_0_1px_0_rgba(255,255,255,.25)] transition hover:-translate-y-px hover:brightness-105"
           style={{ background: "var(--degradado)" }}
         >
           <span className="grid h-6 w-6 place-items-center rounded-lg bg-white/20">
             <Mic className="h-[15px] w-[15px]" />
           </span>
-          Dictar
-        </button>
+          Hablar con Claude
+        </Link>
         <p className="rotulo !mb-1.5 px-2.5">Tu agenda</p>
         <nav className="flex flex-col gap-0.5">
-          {SECCIONES.map((s) => (
+          {[...SECCIONES, ASISTENTE].map((s) => (
             <ItemRiel key={s.href} s={s} on={activa(ruta, s.href)} />
           ))}
         </nav>

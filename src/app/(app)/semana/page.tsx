@@ -1,5 +1,6 @@
 import { AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
-import { BotonResumen } from "@/components/BotonResumen";
+import { ResumenTarjeta } from "@/components/ResumenTarjeta";
+import { huella } from "@/lib/huella";
 import Link from "next/link";
 import { Encabezado } from "@/components/Encabezado";
 import { porDia } from "@/lib/agenda";
@@ -54,7 +55,7 @@ export default async function Semana({ searchParams }: { searchParams: Promise<{
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {a}
         </p>
       ))}
-      <BotonResumen desde={lunes < hoyDia && domingo >= hoyDia ? hoyDia : lunes} />
+      <ResumenTarjeta alcance="semana" dia={lunes} firmaLocal={huella(ag.items.map((i) => i.clave + i.inicio + i.titulo))} />
       <div className="space-y-3">
         {[...dias].map(([dia, items], n) => {
           const cosas = items.filter((i) => i.origen !== "rutina");

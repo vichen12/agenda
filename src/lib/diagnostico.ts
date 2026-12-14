@@ -24,7 +24,22 @@ function faltaTabla(e: { code?: string; message?: string } | null): boolean {
   return e.code === "PGRST205" || e.code === "42P01" || /could not find the table|does not exist/i.test(e.message ?? "");
 }
 
-export async function diagnosticar(sb: SupabaseClient): Promise<Problema[]> {
+// Cuando la instalación está bien, no se vuelve a revisar en cada pantalla: se guarda el resultado
+// unos minutos en la memoria del servidor (son 9 consultas a la base).
+let bienHasta = 0;
+let ultimo: Problema[] = [];
+
+export async function diagnosticar(sb: SupabaseClient, forzar = false): Promise<Problema[]> {
+  if (!forzar && bienHasta > Date.now()) return ultimo;
+  const problemas = await revisar(sb);
+  if (!problemas.some((p) => p.grave)) {
+    bienHasta = Date.now() + 10 * 60 * 1000;
+    ultimo = problemas;
+  }
+  return problemas;
+}
+
+async function revisar(sb: SupabaseClient): Promise<Problema[]> {
   const problemas: Problema[] = [];
   const resultados = await Promise.all(TABLAS.map(([t, col]) => sb.from(t).select(col).limit(1)));
   const faltan = TABLAS.filter((_, i) => faltaTabla(resultados[i].error)).map(([t]) => t);

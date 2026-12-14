@@ -337,7 +337,7 @@ export function Ajustes(p: {
           <span className="block text-[14px] font-semibold">Tu cuenta</span>
           <span className="block truncate text-xs text-suave">{p.email}</span>
         </span>
-        <form action={salir}>
+        <form action={salir} onSubmit={() => navigator.serviceWorker?.controller?.postMessage("olvidar")}>
           <button className="boton boton-peligro !h-10 !px-4 !text-sm">
             <LogOut className="h-4 w-4" /> Salir
           </button>

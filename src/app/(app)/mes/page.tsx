@@ -1,6 +1,8 @@
 import { AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { Encabezado } from "@/components/Encabezado";
+import { ResumenTarjeta } from "@/components/ResumenTarjeta";
+import { huella } from "@/lib/huella";
 import { porDia } from "@/lib/agenda";
 import { cargarAgenda } from "@/lib/datos";
 import { sesion } from "@/lib/sesion";
@@ -55,6 +57,7 @@ export default async function Mes({ searchParams }: { searchParams: Promise<{ me
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {a}
         </p>
       ))}
+      <ResumenTarjeta alcance="mes" dia={primeroDelMes(mes)} firmaLocal={huella(ag.items.filter((i) => mesDe(i.inicio.slice(0, 10)) === mes).map((i) => i.clave + i.inicio + i.titulo))} />
       <div className="anim-entrar tarjeta p-3 sm:p-5" style={{ "--d": "0.05s" } as React.CSSProperties}>
         <div className="mb-1.5 grid grid-cols-7 text-center text-[11px] font-semibold uppercase tracking-[.08em] text-tenue">
           {SEMANA.map((d) => (

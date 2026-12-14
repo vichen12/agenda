@@ -1,5 +1,5 @@
 // Las secciones de la agenda, cada una con su color (en Kinora, una sección = un color).
-import { CalendarDays, CalendarRange, ListChecks, Settings2, Sun, type LucideIcon } from "lucide-react";
+import { CalendarDays, CalendarRange, ListChecks, MessageCircle, Settings2, Sun, type LucideIcon } from "lucide-react";
 import type { Tono } from "./Chip";
 
 export interface Seccion {
@@ -18,8 +18,13 @@ export const SECCIONES: Seccion[] = [
   { href: "/organizar", texto: "Organizar", Icono: ListChecks, tono: "verde", color: "#16a34a" },
 ];
 
+export const ASISTENTE: Seccion = { href: "/asistente", texto: "Claude", Icono: MessageCircle, tono: "rosa", color: "#db2777" };
+
+/** Abre el chat con el micrófono andando. */
+export const HABLAR = "/asistente?hablar=1";
+
 export const AJUSTES: Seccion = { href: "/ajustes", texto: "Ajustes", Icono: Settings2, tono: "gris", color: "#525b6e" };
 
-export const seccion = (href: string) => [...SECCIONES, AJUSTES].find((s) => s.href === href)!;
+export const seccion = (href: string) => [...SECCIONES, ASISTENTE, AJUSTES].find((s) => s.href === href)!;
 
 export const activa = (ruta: string, href: string) => (href === "/" ? ruta === "/" : ruta.startsWith(href));

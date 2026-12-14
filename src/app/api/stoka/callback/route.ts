@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { sesionApi } from "@/lib/sesion";
 import { terminarConexion } from "@/lib/stoka-oauth";
+import { olvidarStoka } from "@/lib/datos";
 import { supabaseAdmin } from "@/lib/supabase";
 import { origenDe } from "@/lib/origen";
 
@@ -20,6 +21,7 @@ export async function GET(req: Request) {
   }
   try {
     await terminarConexion(supabaseAdmin(), s.userId, code, state);
+    olvidarStoka(s.userId);
     return NextResponse.redirect(`${origen}/ajustes?stoka=ok`);
   } catch (e) {
     return NextResponse.redirect(`${origen}/ajustes?stoka=error&error=${encodeURIComponent((e as Error).message)}`);

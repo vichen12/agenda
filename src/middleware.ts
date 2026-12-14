@@ -18,9 +18,12 @@ export async function middleware(req: NextRequest) {
       },
     },
   });
-  const { data } = await sb.auth.getUser();
+  // getClaims verifica el JWT con la clave pública del proyecto (sin ir al servidor de Supabase en
+  // cada pedido); si hace falta, renueva la sesión.
+  const { data } = await sb.auth.getClaims();
+  const usuario = data?.claims ? { email: data.claims.email as string | undefined } : null;
   const ruta = req.nextUrl.pathname;
-  if (data.user && !usuarioPermitido(data.user.email)) {
+  if (usuario && !usuarioPermitido(usuario.email)) {
     await sb.auth.signOut();
     if (ruta.startsWith("/api/")) return NextResponse.json({ error: "Sin acceso" }, { status: 403 });
     const url = req.nextUrl.clone();
@@ -30,7 +33,7 @@ export async function middleware(req: NextRequest) {
     for (const c of res.cookies.getAll()) r.cookies.set(c);
     return r;
   }
-  if (!data.user && !PUBLICAS.some((p) => ruta.startsWith(p))) {
+  if (!usuario && !PUBLICAS.some((p) => ruta.startsWith(p))) {
     if (ruta.startsWith("/api/")) return NextResponse.json({ error: "Sin sesión" }, { status: 401 });
     const url = req.nextUrl.clone();
     url.pathname = "/login";

@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { VistaDia } from "@/components/VistaDia";
 import { cargarAgenda, cargarPendientes } from "@/lib/datos";
 import { porDia } from "@/lib/agenda";
@@ -7,9 +8,12 @@ import { hoy, saludo, sumarDias } from "@/lib/tiempo";
 
 export const dynamic = "force-dynamic";
 
-export default async function Hoy({ searchParams }: { searchParams: Promise<{ dia?: string }> }) {
+export default async function Hoy({ searchParams }: { searchParams: Promise<{ dia?: string; voz?: string }> }) {
+  const sp = await searchParams;
+  // El acceso directo viejo («Dictar») ahora abre el chat con el micrófono.
+  if (sp.voz === "1") redirect("/asistente?hablar=1");
   const { sb, userId } = await sesion();
-  const q = (await searchParams).dia;
+  const q = sp.dia;
   const ahora = new Date();
   const dia = q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : hoy(ahora);
   const manana = sumarDias(dia, 1);

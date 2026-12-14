@@ -167,14 +167,14 @@ export async function planearSemana(params: {
   return { ...r.parsed_output, bloques: r.parsed_output.bloques.filter((b) => ids.has(b.pendiente_id)) };
 }
 
-// ───────────────────────── resumen día a día
+// ───────────────────────── resúmenes (hoy, semana, mes)
 
 const ResumenSchema = z.object({
   titular: z.string().describe("Una frase que resume el período, en voseo"),
-  dias: z.array(
+  partes: z.array(
     z.object({
-      dia: z.string().describe("AAAA-MM-DD"),
-      resumen: z.string().describe("Una o dos frases: qué tiene ese día y cómo viene de tiempo"),
+      etiqueta: z.string().describe("La misma etiqueta del tramo que te paso"),
+      texto: z.string().describe("Una o dos frases: qué tiene y cómo viene de tiempo"),
       ojo: z.string().nullable().describe("Algo a tener en cuenta (algo que vence, un día cargado, poco descanso), o null"),
     }),
   ),
@@ -182,30 +182,40 @@ const ResumenSchema = z.object({
 });
 export type Resumen = z.infer<typeof ResumenSchema>;
 
-const SISTEMA_RESUMEN = `Sos la agenda personal de Vichen (estudiante de ingeniería, trabaja en STOKA). Le hacés un resumen claro de sus días.
+const SISTEMA_RESUMEN = `Sos la agenda personal de Vichen (estudiante de ingeniería, trabaja en STOKA). Le hacés un resumen claro de su día, su semana o su mes.
 Reglas:
-- Un ítem en "dias" por cada día que te paso, en el mismo orden.
-- Frases cortas y concretas, en castellano rioplatense con voseo, sin emojis ni signos de exclamación de más.
-- Nombrá las cosas por su nombre y con hora. Si un día está libre o es de descanso, decilo como algo bueno.
+- Una parte en "partes" por cada tramo que te paso, en el mismo orden y con la misma etiqueta.
+- Frases cortas y concretas, en castellano rioplatense con voseo, sin emojis.
+- Nombrá las cosas por su nombre y con hora (en el mes alcanza con el día). Si un tramo está libre o es de descanso, decilo como algo bueno.
 - No inventes nada que no esté en los datos.`;
 
-export async function resumirDias(params: {
-  ahora: Date;
-  dias: { dia: string; items: ItemAgenda[]; libreMin: number }[];
-  pendientes: PendienteFila[];
-}): Promise<Resumen> {
-  const datos = params.dias.map((d) => ({
-    dia: `${d.dia} (${fmtDiaLargo(d.dia)})`,
-    agenda: d.items.map((it) => ({
-      hora: it.todoElDia ? "todo el día" : `${fmtHora(new Date(it.inicio))}-${fmtHora(new Date(it.fin))}`,
-      que: it.titulo,
-      de: it.calendario.nombre,
-      tipo: it.tipo === "descanso" || it.subtipo === "descanso" ? "descanso" : it.tipo,
-      lugar: it.lugar ?? undefined,
+export interface TramoResumen {
+  etiqueta: string;
+  items: ItemAgenda[];
+  libreMin: number;
+}
+
+/** Lo que Claude recibe para resumir (también sirve de huella para no pedirlo dos veces). */
+export function datosResumen(params: { ahora: Date; alcance: string; tramos: TramoResumen[]; pendientes: PendienteFila[] }) {
+  return {
+    hoy: hoy(params.ahora),
+    alcance: params.alcance,
+    tramos: params.tramos.map((t) => ({
+      etiqueta: t.etiqueta,
+      agenda: t.items.map((it) => ({
+        cuando: it.todoElDia ? `${fmtDiaLargo(diaClave(new Date(it.inicio)))}, todo el día` : `${fmtDiaLargo(diaClave(new Date(it.inicio)))} ${fmtHora(new Date(it.inicio))}-${fmtHora(new Date(it.fin))}`,
+        que: it.titulo,
+        de: it.calendario.nombre,
+        tipo: it.tipo === "descanso" || it.subtipo === "descanso" ? "descanso" : it.tipo,
+        lugar: it.lugar ?? undefined,
+      })),
+      horas_libres: Math.round((t.libreMin / 60) * 10) / 10,
     })),
-    horas_libres: Math.round((d.libreMin / 60) * 10) / 10,
-  }));
-  const pend = params.pendientes.map((p) => ({ que: p.titulo, vence: p.vence, prioridad: p.prioridad }));
+    pendientes: params.pendientes.map((p) => ({ que: p.titulo, vence: p.vence, prioridad: p.prioridad })),
+  };
+}
+
+export async function resumir(datos: ReturnType<typeof datosResumen>, ahora: Date): Promise<Resumen> {
   const r = await cliente().beta.messages.parse({
     model: MODELO,
     max_tokens: 8000,
@@ -217,11 +227,59 @@ export async function resumirDias(params: {
     messages: [
       {
         role: "user",
-        content: `Ahora: ${fmtDiaLargo(hoy(params.ahora))}, ${horaClave(params.ahora)}.\nDías:\n${JSON.stringify(datos, null, 1)}\n\nPendientes sin hacer:\n${JSON.stringify(pend, null, 1)}`,
+        content: `Ahora: ${fmtDiaLargo(hoy(ahora))}, ${horaClave(ahora)}. Resumen de: ${datos.alcance}.\nTramos:\n${JSON.stringify(datos.tramos, null, 1)}\n\nPendientes sin hacer:\n${JSON.stringify(datos.pendientes, null, 1)}`,
       },
     ],
   });
   if (r.stop_reason === "refusal") throw new Error("Claude no pudo hacer el resumen.");
   if (!r.parsed_output) throw new Error("Claude devolvió un resumen que no entendí. Probá de nuevo.");
+  return r.parsed_output;
+}
+
+// ───────────────────────── chat
+
+export interface MensajeChat {
+  rol: "yo" | "claude";
+  texto: string;
+}
+
+const SISTEMA_CHAT = `${SISTEMA_DICTADO}
+
+Esto es un chat: Vichen te escribe o te habla. Puede preguntarte cosas de su agenda ("¿qué tengo hoy?", "¿cuándo estoy libre?", "¿qué me conviene hacer primero?") o pedirte que cargues cosas.
+- Si pregunta, contestá en "respuesta" mirando su agenda y sus pendientes, y dejá "acciones" vacío.
+- Si pide cargar algo, proponé las acciones: él las confirma antes de que se guarden.
+- Podés usar dos o tres frases y una lista corta con guiones si ayuda. Sin emojis.`;
+
+export async function conversar(params: {
+  historial: MensajeChat[];
+  ahora: Date;
+  calendarios: Calendario[];
+  agenda: ItemAgenda[];
+  pendientes: PendienteFila[];
+}): Promise<Dictado> {
+  const propios = params.calendarios.filter((c) => c.tipo === "propio").map((c) => c.nombre);
+  const pend = params.pendientes.map((p) => `- ${p.titulo}${p.vence ? ` (vence ${p.vence})` : ""}${p.prioridad === "alta" ? " [alta]" : ""}`).join("\n");
+  const contexto = `Hoy es ${fmtDiaLargo(hoy(params.ahora))} (${hoy(params.ahora)}), son las ${horaClave(params.ahora)}.
+Calendarios propios: ${propios.join(", ") || "Personal"}.
+Su agenda de la última semana y las próximas dos:
+${resumenAgenda(params.agenda)}
+
+Sus pendientes sin hacer:
+${pend || "(ninguno)"}`;
+  // Los últimos mensajes; Claude necesita que empiece y termine con "user".
+  const ultimos = params.historial.slice(-12);
+  while (ultimos.length && ultimos[0].rol !== "yo") ultimos.shift();
+  const messages = ultimos.map((m) => ({ role: m.rol === "yo" ? ("user" as const) : ("assistant" as const), content: m.texto }));
+  const r = await cliente().beta.messages.parse({
+    model: MODELO,
+    max_tokens: 8000,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    output_config: { effort: "low", format: betaZodOutputFormat(DictadoSchema) },
+    system: `${SISTEMA_CHAT}\n\n${contexto}`,
+    messages,
+  });
+  if (r.stop_reason === "refusal") throw new Error("Claude no pudo contestar eso.");
+  if (!r.parsed_output) throw new Error("Claude devolvió algo que no entendí. Probá de nuevo.");
   return r.parsed_output;
 }

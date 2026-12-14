@@ -47,13 +47,21 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior-y: none;
-  /* Blanco roto con tres luces muy suaves arriba (celeste, lila, rosa). */
+  background: var(--color-papel);
+}
+/* Blanco roto con tres luces muy suaves arriba (celeste, lila, rosa). Va en una capa fija aparte:
+   un fondo con background-attachment: fixed obliga al celular a repintar toda la pantalla al
+   desplazarse. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background:
     radial-gradient(1100px 460px at 78% -140px, hsl(199 100% 88% / 0.85), transparent 70%),
     radial-gradient(900px 420px at 18% -160px, hsl(255 100% 90% / 0.9), transparent 70%),
-    radial-gradient(700px 360px at 50% -200px, hsl(330 100% 92% / 0.7), transparent 70%),
-    var(--color-papel);
-  background-attachment: fixed;
+    radial-gradient(700px 360px at 50% -200px, hsl(330 100% 92% / 0.7), transparent 70%);
 }
 ::selection {
   background: hsl(240 89% 66% / 0.2);

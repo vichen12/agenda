@@ -407,6 +407,7 @@ export async function desconectarStoka(): Promise<Res> {
     const { supabaseAdmin } = await import("@/lib/supabase");
     const { desconectar } = await import("@/lib/stoka-oauth");
     await desconectar(supabaseAdmin(), userId);
+    (await import("@/lib/datos")).olvidarStoka(userId);
     return listo();
   } catch (err) {
     return falla(err);

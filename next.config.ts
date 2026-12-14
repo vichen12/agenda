@@ -3,6 +3,11 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // web-push usa módulos de Node: que no los empaquete.
   serverExternalPackages: ["web-push"],
+  experimental: {
+    // Volver a una sección ya vista es instantáneo: el navegador reusa lo que trajo hace menos de
+    // 2 minutos. Lo que cargás o cambiás refresca todo igual (las acciones revalidan).
+    staleTimes: { dynamic: 120, static: 300 },
+  },
   async headers() {
     return [
       {

@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   const [problemas, cals, rutina, prefs, conexiones] = await Promise.all([
-    diagnosticar(sb),
+    diagnosticar(sb, true),
     cargarCalendarios(sb, userId),
     cargarRutina(sb, userId),
     cargarPrefs(sb, userId),
