@@ -162,6 +162,9 @@ textarea.campo {
     background 0.2s,
     box-shadow 0.2s;
 }
+.boton svg {
+  flex-shrink: 0;
+}
 .boton:hover {
   background: var(--color-hundido);
 }

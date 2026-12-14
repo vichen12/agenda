@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Barra } from "@/components/Barra";
 import { Voz } from "@/components/Voz";
+import { Resumen } from "@/components/Resumen";
 import { RegistrarSw } from "@/components/RegistrarSw";
 import { Diagnostico } from "@/components/Diagnostico";
 import { diagnosticar } from "@/lib/diagnostico";
@@ -19,6 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Suspense>
         <Voz />
       </Suspense>
+      <Resumen />
       <RegistrarSw />
     </>
   );

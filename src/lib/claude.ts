@@ -166,3 +166,62 @@ export async function planearSemana(params: {
   const ids = new Set(params.pendientes.map((p) => p.id));
   return { ...r.parsed_output, bloques: r.parsed_output.bloques.filter((b) => ids.has(b.pendiente_id)) };
 }
+
+// ───────────────────────── resumen día a día
+
+const ResumenSchema = z.object({
+  titular: z.string().describe("Una frase que resume el período, en voseo"),
+  dias: z.array(
+    z.object({
+      dia: z.string().describe("AAAA-MM-DD"),
+      resumen: z.string().describe("Una o dos frases: qué tiene ese día y cómo viene de tiempo"),
+      ojo: z.string().nullable().describe("Algo a tener en cuenta (algo que vence, un día cargado, poco descanso), o null"),
+    }),
+  ),
+  consejo: z.string().nullable().describe("Un consejo práctico y corto para organizarse, o null"),
+});
+export type Resumen = z.infer<typeof ResumenSchema>;
+
+const SISTEMA_RESUMEN = `Sos la agenda personal de Vichen (estudiante de ingeniería, trabaja en STOKA). Le hacés un resumen claro de sus días.
+Reglas:
+- Un ítem en "dias" por cada día que te paso, en el mismo orden.
+- Frases cortas y concretas, en castellano rioplatense con voseo, sin emojis ni signos de exclamación de más.
+- Nombrá las cosas por su nombre y con hora. Si un día está libre o es de descanso, decilo como algo bueno.
+- No inventes nada que no esté en los datos.`;
+
+export async function resumirDias(params: {
+  ahora: Date;
+  dias: { dia: string; items: ItemAgenda[]; libreMin: number }[];
+  pendientes: PendienteFila[];
+}): Promise<Resumen> {
+  const datos = params.dias.map((d) => ({
+    dia: `${d.dia} (${fmtDiaLargo(d.dia)})`,
+    agenda: d.items.map((it) => ({
+      hora: it.todoElDia ? "todo el día" : `${fmtHora(new Date(it.inicio))}-${fmtHora(new Date(it.fin))}`,
+      que: it.titulo,
+      de: it.calendario.nombre,
+      tipo: it.tipo === "descanso" || it.subtipo === "descanso" ? "descanso" : it.tipo,
+      lugar: it.lugar ?? undefined,
+    })),
+    horas_libres: Math.round((d.libreMin / 60) * 10) / 10,
+  }));
+  const pend = params.pendientes.map((p) => ({ que: p.titulo, vence: p.vence, prioridad: p.prioridad }));
+  const r = await cliente().beta.messages.parse({
+    model: MODELO,
+    max_tokens: 8000,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    // effort bajo: en Netlify las funciones cortan a los 10 s.
+    output_config: { effort: "low", format: betaZodOutputFormat(ResumenSchema) },
+    system: SISTEMA_RESUMEN,
+    messages: [
+      {
+        role: "user",
+        content: `Ahora: ${fmtDiaLargo(hoy(params.ahora))}, ${horaClave(params.ahora)}.\nDías:\n${JSON.stringify(datos, null, 1)}\n\nPendientes sin hacer:\n${JSON.stringify(pend, null, 1)}`,
+      },
+    ],
+  });
+  if (r.stop_reason === "refusal") throw new Error("Claude no pudo hacer el resumen.");
+  if (!r.parsed_output) throw new Error("Claude devolvió un resumen que no entendí. Probá de nuevo.");
+  return r.parsed_output;
+}
