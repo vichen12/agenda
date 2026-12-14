@@ -28,6 +28,7 @@ src/lib/huecos.ts     huecos libres respetando descanso y rutina
 src/lib/claude.ts     dictado → acciones, y plan de la semana
 src/lib/mcp.ts        el conector para Claude (ver_agenda, huecos_libres, agregar, mover, borrar, tachar)
 src/lib/stoka.ts      lee la agenda de STOKA OS por su conector
+src/lib/stoka-oauth.ts conexión con STOKA OS por OAuth (PKCE, refresh que rota)
 src/lib/avisos.ts     qué avisos tocan ahora (lo llama Supabase cada 5 min)
 src/app/(app)/        pantallas: Hoy, Semana, Mes, Organizar, Ajustes
 ```
@@ -41,8 +42,9 @@ src/app/(app)/        pantallas: Hoy, Semana, Mes, Organizar, Ajustes
    ```sql
    select public.programar_avisos('https://TU-SITIO.netlify.app/api/cron/avisos', '<el mismo CRON_SECRET>');
    ```
-5. **Claude**: en la app, Ajustes → Hablar con Claude → crear conexión, y pegar esa dirección en Claude como conector personalizado.
-6. **Widget**: Ajustes → Widget → crear dirección, y seguir las instrucciones de `widget/agenda-iphone.scriptable.js`.
+5. **STOKA**: Ajustes → al lado de STOKA, «Conectar»: entrás a STOKA OS y tocás Autorizar. (STOKA OS tiene que tener habilitada la dirección `https://TU-SITIO/api/stoka/callback`.)
+6. **Claude**: en la app, Ajustes → Hablar con Claude → crear conexión, y pegar esa dirección en Claude como conector personalizado.
+7. **Widget**: Ajustes → Widget → crear dirección, y seguir las instrucciones de `widget/agenda-iphone.scriptable.js`.
 
 ## Desarrollo
 

@@ -3,7 +3,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { construirAgenda } from "./agenda";
 import { bajarIcs, eventosDeIcs } from "./ics";
-import { eventosStoka, stokaConfigurado } from "./stoka";
+import { eventosStoka, stokaPorVariable } from "./stoka";
+import { tokenStoka } from "./stoka-oauth";
+import { supabaseAdmin } from "./supabase";
 import { enZona, sumarDias } from "./tiempo";
 import {
   COLOR_PROPIO,
@@ -111,9 +113,10 @@ export async function cargarAgenda(
   const quiereStoka = prefs.stoka_visible && (!stokaCal || stokaCal.visible);
   const tareasExternas: Promise<void>[] = [];
   let stoka: EventoExterno[] = [];
-  if (quiereStoka && stokaConfigurado()) {
+  if (quiereStoka) {
     tareasExternas.push(
-      eventosStoka(desde, hasta)
+      tokenParaStoka(userId)
+        .then((token) => eventosStoka(desde, hasta, token))
         .then((e) => void (stoka = e))
         .catch(() => void avisos.push("No pude leer la agenda de STOKA ahora.")),
     );
@@ -138,4 +141,16 @@ export async function cargarAgenda(
     ics,
   });
   return { items, calendarios, rutina, prefs, avisos };
+}
+
+/** Token para leer STOKA: el de la variable (si hay) o el de «Conectar STOKA». */
+async function tokenParaStoka(userId: string): Promise<string | null> {
+  if (stokaPorVariable()) return process.env.STOKA_MCP_TOKEN!;
+  let admin;
+  try {
+    admin = supabaseAdmin();
+  } catch {
+    return null; // sin clave secreta configurada: STOKA no se muestra, la agenda sigue
+  }
+  return tokenStoka(admin, userId); // si la conexión venció, tira y la agenda muestra el aviso
 }

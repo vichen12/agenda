@@ -6,7 +6,8 @@ import type { EventoExterno } from "./tipos";
 
 const URL_DEFAULT = "https://stoka-os.vercel.app/api/mcp";
 
-export function stokaConfigurado(): boolean {
+/** Con token fijo en variables (opcional). Lo normal es «Conectar STOKA» en Ajustes (OAuth). */
+export function stokaPorVariable(): boolean {
   return !!process.env.STOKA_MCP_TOKEN;
 }
 
@@ -40,8 +41,7 @@ export function normalizarStoka(filas: FilaStoka[]): EventoExterno[] {
 }
 
 /** Eventos de STOKA entre dos días (AAAA-MM-DD, incluidos). Si falla, tira un error legible. */
-export async function eventosStoka(desde: string, hasta: string): Promise<EventoExterno[]> {
-  const token = process.env.STOKA_MCP_TOKEN;
+export async function eventosStoka(desde: string, hasta: string, token: string | null): Promise<EventoExterno[]> {
   if (!token) return [];
   const url = new URL(process.env.STOKA_MCP_URL || URL_DEFAULT);
   const transport = new StreamableHTTPClientTransport(url, {

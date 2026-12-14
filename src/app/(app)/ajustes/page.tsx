@@ -3,11 +3,14 @@ import { Ajustes } from "@/components/Ajustes";
 import { Encabezado } from "@/components/Encabezado";
 import { cargarCalendarios, cargarPrefs, cargarRutina } from "@/lib/datos";
 import { sesion } from "@/lib/sesion";
-import { stokaConfigurado } from "@/lib/stoka";
+import { stokaPorVariable } from "@/lib/stoka";
+import { estadoConexion } from "@/lib/stoka-oauth";
+import { supabaseAdmin } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ stoka?: string; error?: string }> }) {
+  const q = await searchParams;
   const { sb, userId, email } = await sesion();
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
@@ -18,6 +21,16 @@ export default async function Page() {
     cargarPrefs(sb, userId),
     sb.from("conexiones").select("id,nombre,alcance,revocada,last_used_at,created_at").eq("user_id", userId).eq("revocada", false).order("created_at"),
   ]);
+  let stoka: { conectado: boolean; error: string | null; puede: boolean } = { conectado: stokaPorVariable(), error: null, puede: false };
+  if (!stokaPorVariable()) {
+    try {
+      const e = await estadoConexion(supabaseAdmin(), userId);
+      stoka = { ...e, puede: true };
+    } catch {
+      stoka = { conectado: false, error: "Falta la clave secreta de Supabase en el servidor.", puede: false };
+    }
+  }
+  if (q.stoka === "error" && q.error) stoka = { ...stoka, error: q.error.slice(0, 200) };
   return (
     <>
       <Encabezado arriba="Ajustes" titulo="Tu agenda" />
@@ -28,7 +41,8 @@ export default async function Page() {
         rutina={rutina}
         prefs={prefs}
         conexiones={conexiones.data ?? []}
-        stoka={stokaConfigurado()}
+        stoka={stoka}
+        stokaRecien={q.stoka === "ok"}
         vapid={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null}
         claude={!!process.env.ANTHROPIC_API_KEY}
       />

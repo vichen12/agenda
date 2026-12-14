@@ -398,3 +398,17 @@ export async function salir() {
   await sb.auth.signOut();
   redirect("/login");
 }
+
+// ───────────── STOKA
+
+export async function desconectarStoka(): Promise<Res> {
+  try {
+    const { userId } = await conSesion();
+    const { supabaseAdmin } = await import("@/lib/supabase");
+    const { desconectar } = await import("@/lib/stoka-oauth");
+    await desconectar(supabaseAdmin(), userId);
+    return listo();
+  } catch (err) {
+    return falla(err);
+  }
+}

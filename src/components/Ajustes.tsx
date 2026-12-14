@@ -11,6 +11,7 @@ import {
   borrarSuscripcion,
   cambiarCalendario,
   crearConexion,
+  desconectarStoka,
   guardarPrefs,
   guardarSuscripcion,
   revocarConexion,
@@ -82,7 +83,8 @@ export function Ajustes(p: {
   rutina: RutinaFila[];
   prefs: Preferencias;
   conexiones: Conexion[];
-  stoka: boolean;
+  stoka: { conectado: boolean; error: string | null; puede: boolean };
+  stokaRecien?: boolean;
   vapid: string | null;
   claude: boolean;
 }) {
@@ -160,6 +162,8 @@ export function Ajustes(p: {
   return (
     <div className="space-y-7">
       {error && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-peligro dark:bg-red-950/40">{error}</p>}
+      {p.stokaRecien && <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-ok dark:bg-emerald-950/40">STOKA quedó conectado: tus reuniones ya aparecen en la agenda.</p>}
+      {p.stoka.error && !p.stokaRecien && <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">STOKA: {p.stoka.error}</p>}
 
       <Seccion titulo="Tus agendas" icono={CalendarPlus} ayuda="Las agendas con link .ics (Google Calendar, la de otro emprendimiento) se actualizan solas cada 5 minutos y son solo para ver.">
         <ul className="divide-y divide-linea">
@@ -169,8 +173,19 @@ export function Ajustes(p: {
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{c.nombre}</div>
                 <div className="text-xs text-suave">
-                  {c.tipo === "stoka" ? (p.stoka ? "STOKA OS · solo lectura" : "STOKA OS · falta conectar") : c.tipo === "ics" ? "Link .ics · solo lectura" : "Tuya"}
+                  {c.tipo === "stoka" ? (p.stoka.conectado ? "STOKA OS · conectado · solo lectura" : "STOKA OS · sin conectar") : c.tipo === "ics" ? "Link .ics · solo lectura" : "Tuya"}
                 </div>
+                {c.tipo === "stoka" && p.stoka.puede && (
+                  p.stoka.conectado ? (
+                    <button onClick={() => confirm("¿Desconectar STOKA?") && hacer(() => desconectarStoka())} className="text-xs font-medium text-suave">
+                      Desconectar
+                    </button>
+                  ) : (
+                    <a href="/api/stoka/conectar" className="rounded-full bg-acento px-3 py-1.5 text-xs font-semibold text-white">
+                      Conectar
+                    </a>
+                  )
+                )}
               </div>
               <button onClick={() => hacer(() => cambiarCalendario(c.id, { visible: !c.visible }))} className="p-1.5 text-suave" aria-label={c.visible ? "Ocultar" : "Mostrar"}>
                 {c.visible ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5 text-tenue" />}
