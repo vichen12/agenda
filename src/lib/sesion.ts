@@ -10,7 +10,8 @@ export const sesion = cache(async () => {
   const sb = await supabaseServidor();
   const { data } = await sb.auth.getUser();
   if (!data.user || !usuarioPermitido(data.user.email)) redirect("/login");
-  await asegurarInicio(sb, data.user.id);
+  // Si la base todavía no está creada, el diagnóstico del layout lo explica: acá no se rompe nada.
+  await asegurarInicio(sb, data.user.id).catch(() => {});
   return { sb, userId: data.user.id, email: data.user.email ?? "" };
 });
 

@@ -1,5 +1,7 @@
 import { headers } from "next/headers";
 import { Ajustes } from "@/components/Ajustes";
+import { Diagnostico } from "@/components/Diagnostico";
+import { diagnosticar } from "@/lib/diagnostico";
 import { Encabezado } from "@/components/Encabezado";
 import { cargarCalendarios, cargarPrefs, cargarRutina } from "@/lib/datos";
 import { sesion } from "@/lib/sesion";
@@ -15,7 +17,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  const [cals, rutina, prefs, conexiones] = await Promise.all([
+  const [problemas, cals, rutina, prefs, conexiones] = await Promise.all([
+    diagnosticar(sb),
     cargarCalendarios(sb, userId),
     cargarRutina(sb, userId),
     cargarPrefs(sb, userId),
@@ -34,6 +37,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   return (
     <>
       <Encabezado arriba="Ajustes" titulo="Tu agenda" />
+      <Diagnostico problemas={problemas} completo={false} />
       <Ajustes
         base={`${proto}://${host}`}
         email={email}
