@@ -53,10 +53,10 @@ class AgendaWidget : AppWidgetProvider() {
         fun pintar(context: Context, manager: AppWidgetManager, id: Int) {
             val v = RemoteViews(context.packageName, R.layout.widget)
 
-            val fecha = SimpleDateFormat("EEE d MMM", Locale("es", "AR")).apply {
+            val fecha = SimpleDateFormat("EEEE d MMM", Locale("es", "AR")).apply {
                 timeZone = TimeZone.getTimeZone("America/Argentina/Mendoza")
             }.format(Date()).replace(".", "")
-            v.setTextViewText(R.id.titulo, "Hoy · $fecha")
+            v.setTextViewText(R.id.titulo, fecha.replaceFirstChar { it.uppercase() })
 
             // La lista la arma ServicioWidget (baja los datos en segundo plano).
             val servicio = Intent(context, ServicioWidget::class.java).apply {

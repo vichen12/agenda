@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
     // 2 minutos. Lo que cargás o cambiás refresca todo igual (las acciones revalidan).
     staleTimes: { dynamic: 120, static: 300 },
   },
+  async rewrites() {
+    // Por si el servidor no entrega carpetas que empiezan con punto.
+    return { beforeFiles: [{ source: "/.well-known/assetlinks.json", destination: "/api/assetlinks" }] };
+  },
   async headers() {
     return [
       {
