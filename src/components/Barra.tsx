@@ -1,6 +1,7 @@
 "use client";
 // La navegación con la forma de Kinora:
-// - celular: cabecera de vidrio arriba y barra flotante de cinco abajo, con el micrófono elevado en el medio;
+// - celular: las cinco pestañas arriba (Claude en el medio) y abajo una barra finita con Ajustes,
+//   «App» y la marca, que deja libre la esquina derecha (ahí va la insignia de Netlify);
 // - escritorio: riel flotante a la izquierda, con "Dictar" arriba y Ajustes abajo.
 import { CalendarCheck2, Mic, Settings2 } from "lucide-react";
 import Link from "next/link";
@@ -38,48 +39,48 @@ export function Barra() {
 
   return (
     <>
-      {/* ── Celular: cabecera ─────────────────────────────────────────── */}
-      <header className="pt-seguro sticky top-0 z-30 border-b border-linea bg-white/95 lg:hidden">
-        <div className="mx-auto flex h-[60px] max-w-xl items-center gap-3 px-4">
-          <Link href="/" className="flex min-w-0 items-center gap-2.5">
-            <Marca />
-            <span className="min-w-0">
-              <span className="block text-[17px] font-semibold leading-tight tracking-[-0.02em]">Agenda</span>
-              <LineaStoka porDefecto="Tu día, tu semana y STOKA juntos" />
-            </span>
-          </Link>
-          <BotonDescargar />
-          <Link
-            href={AJUSTES.href}
-            aria-label="Ajustes"
-            aria-current={enAjustes ? "page" : undefined}
-            className={`boton-redondo ${enAjustes ? "!border-transparent !bg-hundido !text-tinta" : ""}`}
-          >
-            <Settings2 className="h-5 w-5" />
-          </Link>
-        </div>
-      </header>
-
-      {/* ── Celular: barra de cinco ───────────────────────────────────── */}
-      <nav aria-label="Secciones" className="fixed inset-x-3 bottom-[calc(max(12px,env(safe-area-inset-bottom))+var(--extra-abajo))] z-40 transition-[bottom] lg:hidden">
-        <div className="relative mx-auto grid h-[68px] max-w-xl grid-cols-5 items-center rounded-[26px] border border-linea bg-white/[.97] px-1.5 shadow-[0_20px_50px_-22px_rgba(15,16,32,.5)]">
+      {/* ── Celular: las secciones, arriba ─────────────────────────────── */}
+      <nav aria-label="Secciones" className="pt-seguro sticky top-0 z-30 border-b border-linea bg-white/95 lg:hidden">
+        <div className="mx-auto grid h-[64px] max-w-xl grid-cols-5 items-stretch px-1.5 py-1">
           <Pestana s={hoy} on={activa(ruta, hoy.href)} />
           <Pestana s={semana} on={activa(ruta, semana.href)} />
-          <div className="relative flex justify-center">
-            <Link href={HABLAR} aria-label="Hablar con Claude" aria-current={activa(ruta, ASISTENTE.href) ? "page" : undefined} className="group -mt-9 flex flex-col items-center gap-1 outline-none">
-              <span
-                className="grid h-[62px] w-[62px] place-items-center rounded-[22px] text-white shadow-[var(--shadow-flotante)] transition-transform duration-200 group-active:scale-95"
-                style={{ background: "var(--degradado-central)" }}
-              >
-                <Mic className="h-7 w-7" strokeWidth={2.2} />
-              </span>
-              <span className={`text-[11px] font-medium leading-none ${activa(ruta, ASISTENTE.href) ? "text-tinta" : "text-suave"}`}>Claude</span>
-            </Link>
-          </div>
+          <Link
+            href={HABLAR}
+            aria-label="Hablar con Claude"
+            aria-current={activa(ruta, ASISTENTE.href) ? "page" : undefined}
+            className="group flex flex-col items-center justify-center gap-1 outline-none"
+          >
+            <span
+              className="grid h-[34px] w-[46px] place-items-center rounded-[13px] text-white shadow-[0_8px_18px_-8px_rgba(91,91,246,.9),inset_0_1px_0_rgba(255,255,255,.3)] transition-transform duration-200 group-active:scale-95"
+              style={{ background: "var(--degradado-central)" }}
+            >
+              <Mic className="h-[19px] w-[19px]" strokeWidth={2.2} />
+            </span>
+            <span className={`text-[11px] font-medium leading-none ${activa(ruta, ASISTENTE.href) ? "text-tinta" : "text-suave"}`}>Claude</span>
+          </Link>
           <Pestana s={mes} on={activa(ruta, mes.href)} />
           <Pestana s={organizar} on={activa(ruta, organizar.href)} />
         </div>
       </nav>
+
+      {/* ── Celular: lo que estaba arriba, abajo y dado vuelta ────────────
+          Los botones quedan a la izquierda y la derecha queda libre: ahí va la insignia de Netlify. */}
+      <footer className="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-3 right-[var(--hueco-derecha)] z-40 transition-[right] lg:hidden">
+        <div className="flex h-[56px] items-center gap-2 rounded-[22px] border border-linea bg-white/[.97] pl-2 pr-3 shadow-[0_16px_40px_-20px_rgba(15,16,32,.45)]">
+          <Link
+            href={AJUSTES.href}
+            aria-label="Ajustes"
+            aria-current={enAjustes ? "page" : undefined}
+            className={`boton-redondo shrink-0 ${enAjustes ? "!border-transparent !bg-hundido !text-tinta" : ""}`}
+          >
+            <Settings2 className="h-5 w-5" />
+          </Link>
+          <BotonDescargar className="shrink-0" />
+          <Link href="/" className="min-w-0 flex-1 pl-1">
+            <LineaStoka porDefecto="tu día" corta />
+          </Link>
+        </div>
+      </footer>
 
       {/* ── Escritorio: riel flotante ─────────────────────────────────── */}
       <aside className="fixed inset-y-4 left-4 z-30 hidden w-[252px] flex-col overflow-hidden rounded-[28px] border border-linea bg-white/95 px-3 pb-3 pt-4 shadow-[0_24px_60px_-34px_rgba(15,16,32,.45)] lg:flex">

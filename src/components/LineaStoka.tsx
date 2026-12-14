@@ -11,7 +11,7 @@ function hace(iso: string, ahora: number) {
   return h < 24 ? `hace ${h} h` : "hace más de un día";
 }
 
-export function LineaStoka({ porDefecto }: { porDefecto: string }) {
+export function LineaStoka({ porDefecto, corta = false }: { porDefecto: string; corta?: boolean }) {
   const [e, setE] = useState<EstadoStoka | undefined>(undefined);
   const [ahora, setAhora] = useState(0);
   useEffect(() => {
@@ -29,6 +29,11 @@ export function LineaStoka({ porDefecto }: { porDefecto: string }) {
   }, []);
   let texto = porDefecto;
   let punto = "";
+  let detalle = ""; // versión corta, para la barra de abajo
+  if (e?.estado === "actualizando") detalle = e.actualizado_at ? "actualizando…" : "trayendo…";
+  else if ((e?.estado === "actualizado" || e?.estado === "al_dia") && e.actualizado_at) detalle = hace(e.actualizado_at, ahora);
+  else if (e?.estado === "error") detalle = "no respondió";
+  else if (e?.estado === "falta_tabla") detalle = "falta el SQL";
   if (e?.estado === "actualizando") {
     texto = e.actualizado_at ? `STOKA ${hace(e.actualizado_at, ahora)} · actualizando…` : "Trayendo tus reuniones de STOKA…";
     punto = "bg-acento animate-pulse";
@@ -41,6 +46,17 @@ export function LineaStoka({ porDefecto }: { porDefecto: string }) {
   } else if (e?.estado === "falta_tabla") {
     texto = "Falta el SQL para guardar STOKA";
     punto = "bg-aviso";
+  }
+  if (corta) {
+    return (
+      <span className="flex min-w-0 items-center gap-2">
+        <span className={`h-2 w-2 shrink-0 rounded-full ${punto || "bg-acento"}`} />
+        <span className="min-w-0 leading-tight">
+          <span className="block truncate text-[13.5px] font-semibold text-tinta">{detalle ? "STOKA" : "Agenda"}</span>
+          <span className="block truncate text-[11.5px] text-suave">{detalle || porDefecto}</span>
+        </span>
+      </span>
+    );
   }
   return (
     <span className="flex min-w-0 items-center gap-1.5 truncate text-[11.5px] text-suave">

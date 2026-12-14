@@ -280,7 +280,7 @@ export function Asistente() {
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-60px)] flex-col pb-40 lg:min-h-dvh">
+    <div className="flex min-h-[calc(100dvh-64px)] flex-col pb-40 lg:min-h-dvh">
       <Encabezado
         href="/asistente"
         titulo="Claude"
@@ -456,7 +456,7 @@ export function Asistente() {
       <div ref={fin} />
 
       {/* ── Para escribir o hablar ─────────────────────────────────── */}
-      <div className="fixed inset-x-3 bottom-[calc(max(12px,env(safe-area-inset-bottom))+96px+var(--extra-abajo))] z-30 lg:bottom-6 lg:left-[292px] lg:right-10">
+      <div className="fixed inset-x-3 bottom-[calc(max(12px,env(safe-area-inset-bottom))+66px)] z-30 lg:bottom-6 lg:left-[292px] lg:right-10">
         <div className="mx-auto max-w-xl lg:max-w-3xl">
           {aviso && (
             <p className="mb-2 rounded-2xl bg-aviso-suave px-3 py-2 text-[13.5px] text-aviso">

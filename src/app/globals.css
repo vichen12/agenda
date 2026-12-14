@@ -80,15 +80,16 @@ strong {
   font-weight: 600;
 }
 
-/* Si hay algo de otro fijo abajo (la insignia de Netlify), la barra se levanta para no quedar tapada. */
+/* Si hay algo ajeno fijo abajo a la derecha (la insignia de Netlify), la barra de abajo le deja ese
+   lugar libre en vez de quedar tapada. */
 :root {
-  --extra-abajo: 0px;
+  --hueco-derecha: 12px;
 }
 html.con-insignia {
-  --extra-abajo: 60px;
+  --hueco-derecha: 188px;
 }
 .pb-barra {
-  padding-bottom: calc(7.5rem + env(safe-area-inset-bottom) + var(--extra-abajo));
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom));
 }
 @media (min-width: 1024px) {
   .pb-barra {
