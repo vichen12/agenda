@@ -4,7 +4,7 @@
     <string name="widget_nombre">Agenda</string>
     <string name="widget_configurar">Conectar el widget</string>
     <string name="servidor" translatable="false">strong-dasik-3863b9.netlify.app</string>
-    <string name="direccion" translatable="false">https://strong-dasik-3863b9.netlify.app/</string>
+    <string name="direccion" translatable="false">https://strong-dasik-3863b9.netlify.app/?app=android</string>
     <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://strong-dasik-3863b9.netlify.app\"}}]</string>
     <string name="widget_descripcion">Hoy y los próximos días, con horario.</string>
 </resources>

@@ -35,7 +35,7 @@ class ConfigurarWidget : Activity() {
         Almacen.validar(copiado)?.let { campo.setText(it) }
 
         findViewById<View>(R.id.abrir).setOnClickListener {
-            startActivity(AgendaWidget.abrirAgenda(this, "ajustes"))
+            startActivity(AgendaWidget.abrirAgenda(this, "ajustes?app=android"))
         }
         findViewById<View>(R.id.guardar).setOnClickListener {
             val d = Almacen.validar(campo.text?.toString())

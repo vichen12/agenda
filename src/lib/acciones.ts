@@ -12,24 +12,54 @@ const DIAS_RRULE = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
  * Regla de repetición. Las reglas se calculan en UTC: si el evento cae en otro día en UTC
  * (por ejemplo 22:00 en Mendoza = 01:00 UTC del día siguiente), se corren los días.
  */
-export function reglaRepeticion(repetir: Accion["repetir"], inicio: Date, diaLocal: string): string | null {
+const DIAS_LOCALES = ["lu", "ma", "mi", "ju", "vi", "sa", "do"] as const;
+export type DiaLocal = (typeof DIAS_LOCALES)[number];
+
+export function reglaRepeticion(
+  repetir: Accion["repetir"],
+  inicio: Date,
+  diaLocal: string,
+  extra: { dias?: DiaLocal[] | null; hasta?: string | null } = {},
+): string | null {
+  // Días de la semana (0 = lunes) en hora de Mendoza → corridos a UTC.
+  const porDias = (dias: number[]) => {
+    const local = new Date(`${diaLocal}T12:00:00Z`).getUTCDay();
+    const utc = inicio.getUTCDay();
+    const c = (utc - local + 7) % 7; // 0 o 1 (o 6 = -1)
+    const corr = c === 6 ? -1 : c;
+    return `FREQ=WEEKLY;BYDAY=${[...new Set(dias)].sort().map((i) => DIAS_RRULE[(i + corr + 7) % 7]).join(",")}`;
+  };
+  let regla: string | null;
   switch (repetir) {
     case "diario":
-      return "FREQ=DAILY";
+      regla = "FREQ=DAILY";
+      break;
     case "semanal":
-      return "FREQ=WEEKLY";
+      regla = "FREQ=WEEKLY";
+      break;
     case "mensual":
-      return "FREQ=MONTHLY";
-    case "lunes_a_viernes": {
-      const local = new Date(`${diaLocal}T12:00:00Z`).getUTCDay();
-      const utc = inicio.getUTCDay();
-      const corrimiento = (utc - local + 7) % 7; // 0 o 1 (o 6 = -1)
-      const dias = [0, 1, 2, 3, 4].map((i) => DIAS_RRULE[(i + (corrimiento === 6 ? -1 : corrimiento) + 7) % 7]);
-      return `FREQ=WEEKLY;BYDAY=${dias.join(",")}`;
+      regla = "FREQ=MONTHLY";
+      break;
+    case "lunes_a_viernes":
+      regla = porDias([0, 1, 2, 3, 4]);
+      break;
+    case "fines_de_semana":
+      regla = porDias([5, 6]);
+      break;
+    case "dias": {
+      const dias = (extra.dias ?? []).map((d) => DIAS_LOCALES.indexOf(d)).filter((i) => i >= 0);
+      regla = dias.length ? porDias(dias) : "FREQ=WEEKLY";
+      break;
     }
     default:
-      return null;
+      regla = null;
   }
+  if (regla && extra.hasta && /^\d{4}-\d{2}-\d{2}$/.test(extra.hasta)) {
+    // Hasta el final de ese día en Mendoza.
+    const u = new Date(enZona(sumarDias(extra.hasta, 1)).getTime() - 1000);
+    regla += `;UNTIL=${u.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "")}`;
+  }
+  return regla;
 }
 
 export interface ResultadoGuardar {
@@ -41,7 +71,12 @@ export interface ResultadoGuardar {
 }
 
 /** Lo que llega para guardar: de la app trae evento_id y destino; de Claude por MCP, a veces no. */
-export type AccionEntrada = Omit<Accion, "evento_id" | "destino"> & { evento_id?: string | null; destino?: "personal" | "stoka" };
+export type AccionEntrada = Omit<Accion, "evento_id" | "destino" | "dias_semana" | "repetir_hasta"> & {
+  evento_id?: string | null;
+  destino?: "personal" | "stoka";
+  dias_semana?: DiaLocal[] | null;
+  repetir_hasta?: string | null;
+};
 
 /** Para crear una reunión en STOKA OS (lo arma quien llama, que tiene la conexión). */
 export type CrearEnStoka = (e: { titulo: string; inicio: Date; fin: Date | null; todoElDia: boolean; lugar?: string | null; notas?: string | null }) => Promise<void>;
@@ -164,7 +199,7 @@ export async function guardarAcciones(
         inicio: inicio.toISOString(),
         fin: fin.toISOString(),
         todo_el_dia: todoElDia,
-        rrule: reglaRepeticion(a.repetir, inicio, dia),
+        rrule: reglaRepeticion(a.repetir, inicio, dia, { dias: a.dias_semana, hasta: a.repetir_hasta }),
         avisos_min: a.tipo === "descanso" || todoElDia ? [] : [a.aviso_min ?? 60],
         calendario_id: cal?.id ?? null,
         origen: origen === "app" ? "app" : origen,

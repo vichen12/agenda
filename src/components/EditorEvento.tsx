@@ -7,6 +7,7 @@ import { borrarEvento, guardarEvento } from "@/app/acciones";
 import { diaClave, fmtHora } from "@/lib/tiempo";
 import type { Calendario, ItemAgenda, TipoEvento } from "@/lib/tipos";
 import { Hoja } from "./Hoja";
+import type { DiaLocal } from "@/lib/acciones";
 
 const AVISOS: [string, number | null][] = [
   ["Sin aviso", null],
@@ -15,6 +16,8 @@ const AVISOS: [string, number | null][] = [
   ["1 hora antes", 60],
   ["1 día antes", 1440],
 ];
+
+const DIAS_EDITOR: [DiaLocal, string][] = [["lu", "L"], ["ma", "M"], ["mi", "M"], ["ju", "J"], ["vi", "V"], ["sa", "S"], ["do", "D"]];
 
 export interface EditorProps {
   abierto: boolean;
@@ -38,7 +41,9 @@ export function EditorEvento({ abierto, onCerrar, calendarios, item, dia }: Edit
   const [lugar, setLugar] = useState("");
   const [notas, setNotas] = useState("");
   const [aviso, setAviso] = useState<number | null>(60);
-  const [repetir, setRepetir] = useState<"no" | "diario" | "semanal" | "lunes_a_viernes" | "mensual">("no");
+  const [repetir, setRepetir] = useState<"no" | "diario" | "semanal" | "lunes_a_viernes" | "fines_de_semana" | "dias" | "mensual">("no");
+  const [diasSemana, setDiasSemana] = useState<DiaLocal[]>([]);
+  const [repetirHasta, setRepetirHasta] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -69,6 +74,8 @@ export function EditorEvento({ abierto, onCerrar, calendarios, item, dia }: Edit
       setNotas("");
       setAviso(60);
       setRepetir("no");
+      setDiasSemana([]);
+      setRepetirHasta("");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abierto, item?.clave, dia]);
@@ -89,6 +96,8 @@ export function EditorEvento({ abierto, onCerrar, calendarios, item, dia }: Edit
       calendario_id: cal,
       aviso_min: aviso,
       repetir: item ? undefined : repetir,
+      dias_semana: !item && repetir === "dias" ? diasSemana : null,
+      repetir_hasta: !item && repetir !== "no" && repetirHasta ? repetirHasta : null,
     });
     setGuardando(false);
     if (!r.ok) return setError(r.error);
@@ -169,9 +178,36 @@ export function EditorEvento({ abierto, onCerrar, calendarios, item, dia }: Edit
             <option value="no">No se repite</option>
             <option value="diario">Todos los días</option>
             <option value="lunes_a_viernes">De lunes a viernes</option>
+            <option value="fines_de_semana">Sábados y domingos</option>
+            <option value="dias">Algunos días de la semana…</option>
             <option value="semanal">Cada semana</option>
             <option value="mensual">Cada mes</option>
           </select>
+        )}
+        {!item && repetir === "dias" && (
+          <div className="flex justify-between gap-1" role="group" aria-label="Días que se repite">
+            {DIAS_EDITOR.map(([d, letra]) => {
+              const on = diasSemana.includes(d);
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setDiasSemana(on ? diasSemana.filter((x) => x !== d) : [...diasSemana, d])}
+                  className={`grid h-10 w-10 place-items-center rounded-full text-sm font-semibold transition ${on ? "text-white" : "border border-linea bg-white text-suave"}`}
+                  style={on ? { background: "var(--degradado)" } : undefined}
+                >
+                  {letra}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {!item && repetir !== "no" && (
+          <label className="flex items-center gap-3 text-sm text-suave">
+            <span className="shrink-0">Se repite hasta</span>
+            <input type="date" className="campo flex-1" value={repetirHasta} min={fecha} onChange={(e) => setRepetirHasta(e.target.value)} />
+          </label>
         )}
         {item?.repite && <p className="text-sm text-suave">Se repite: los cambios se aplican a toda la serie.</p>}
         <textarea className="campo min-h-20 resize-none" placeholder="Notas" value={notas} onChange={(e) => setNotas(e.target.value)} />
@@ -182,7 +218,7 @@ export function EditorEvento({ abierto, onCerrar, calendarios, item, dia }: Edit
               <Trash2 className="h-4 w-4" />
             </button>
           )}
-          <button className="boton boton-primario flex-1" onClick={guardar} disabled={guardando || !titulo.trim()}>
+          <button className="boton boton-primario flex-1" onClick={guardar} disabled={guardando || !titulo.trim() || (!item && repetir === "dias" && diasSemana.length === 0)}>
             {guardando && <Loader2 className="h-4 w-4 animate-spin" />} Guardar
           </button>
         </div>

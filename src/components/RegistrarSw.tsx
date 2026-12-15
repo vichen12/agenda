@@ -12,6 +12,11 @@ declare global {
 export function RegistrarSw() {
   useEffect(() => {
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+    // La app de Android abre la agenda con ?app=android: así el micrófono usa el dictado del teléfono.
+    try {
+      if (new URLSearchParams(location.search).get("app") === "android" || document.referrer.startsWith("android-app://com.vichen.agenda"))
+        sessionStorage.setItem("agenda:app", "android");
+    } catch {}
     const guardar = (e: Event) => {
       e.preventDefault();
       window.__instalar = e as Aviso;

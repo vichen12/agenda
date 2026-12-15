@@ -30,7 +30,14 @@ export const AccionSchema = z.object({
   desde: z.string().nullable().describe("HH:MM en hora de Mendoza, o null si es todo el día o un pendiente"),
   hasta: z.string().nullable().describe("HH:MM, o null"),
   todo_el_dia: z.boolean(),
-  repetir: z.enum(["no", "diario", "semanal", "lunes_a_viernes", "mensual"]),
+  repetir: z
+    .enum(["no", "diario", "semanal", "lunes_a_viernes", "fines_de_semana", "dias", "mensual"])
+    .describe("Si se repite. 'dias' = solo algunos días de la semana (van en dias_semana)"),
+  dias_semana: z
+    .array(z.enum(["lu", "ma", "mi", "ju", "vi", "sa", "do"]))
+    .nullable()
+    .describe("Solo si repetir es 'dias': qué días de la semana (por ejemplo ['ma','ju'])"),
+  repetir_hasta: z.string().nullable().describe("AAAA-MM-DD: último día en que se repite, o null si sigue siempre"),
   calendario: z.string().nullable().describe("Nombre exacto de uno de los calendarios propios, o null"),
   lugar: z.string().nullable(),
   notas: z.string().nullable(),
@@ -77,6 +84,7 @@ Reglas:
 - Si pregunta algo ("¿qué tengo mañana?", "¿cuándo estoy libre?"), contestá en "respuesta" mirando su agenda y no inventes acciones.
 - Para cambiar algo que ya está ("movela a las 11", "pasá el dentista al viernes"), usá "mover" con su evento_id y el nuevo dia/desde/hasta (lo que no cambia, repetilo igual). Para sacarlo ("borrá la de mañana"), usá "borrar" con su evento_id. En "titulo" poné el nombre del evento. Solo se pueden mover o borrar los que tienen [id:…]; las reuniones de STOKA se cambian en STOKA OS: decilo en "respuesta".
 - "destino": "stoka" cuando es una reunión de trabajo de STOKA ("agendá en STOKA…", "reunión con un cliente de STOKA"); si no está claro, "personal" (él lo puede cambiar antes de confirmar).
+- Cosas que se repiten ("todos los días de 7 a 8 gimnasio", "los martes y jueves inglés de 19 a 20", "de lunes a viernes facultad a la mañana", "todos los días hasta fin de mes"): un solo "evento" con "repetir" (diario, lunes_a_viernes, fines_de_semana, semanal, mensual, o "dias" con "dias_semana"), y "repetir_hasta" si dice hasta cuándo. "dia" es la primera vez: hoy si todavía no pasó la hora, si no el próximo día que corresponda.
 - No inventes datos que no dijo. Si algo es ambiguo, elegí lo más probable y aclaralo en "respuesta".
 - "respuesta" es corta, cálida y en voseo: qué vas a cargar o la respuesta a su pregunta. Sin emojis.`;
 

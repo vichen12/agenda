@@ -78,13 +78,21 @@ const TONO: Record<Accion["tipo"], Tono> = {
   mover: "azul",
   borrar: "rojo",
 };
-const REPITE: Record<Accion["repetir"], string> = {
-  no: "",
-  diario: "todos los días",
-  semanal: "cada semana",
-  lunes_a_viernes: "de lunes a viernes",
-  mensual: "cada mes",
-};
+const NOMBRE_DIA: Record<string, string> = { lu: "lun", ma: "mar", mi: "mié", ju: "jue", vi: "vie", sa: "sáb", do: "dom" };
+function repite(a: Accion): string {
+  const base: Record<Accion["repetir"], string> = {
+    no: "",
+    diario: "todos los días",
+    semanal: "cada semana",
+    lunes_a_viernes: "de lunes a viernes",
+    fines_de_semana: "sábados y domingos",
+    dias: (a.dias_semana ?? []).map((d) => NOMBRE_DIA[d]).join(", "),
+    mensual: "cada mes",
+  };
+  const t = base[a.repetir] ?? "";
+  if (!t) return "";
+  return a.repetir_hasta ? `${t} hasta el ${diaRelativo(a.repetir_hasta)}` : t;
+}
 
 function cuando(a: Accion): string {
   if (a.tipo === "borrar") return "Se borra de tu agenda";
@@ -96,7 +104,7 @@ function cuando(a: Accion): string {
     a.todo_el_dia || !a.desde
       ? "todo el día"
       : `${a.desde}${a.hasta ? `–${a.hasta}` : ""}`;
-  return [dia, horas, REPITE[a.repetir]].filter(Boolean).join(" · ");
+  return [a.repetir !== "no" ? `desde ${dia}` : dia, horas, repite(a)].filter(Boolean).join(" · ");
 }
 
 const SUGERENCIAS = [
@@ -106,6 +114,19 @@ const SUGERENCIAS = [
   "Mañana a las 10 tengo facultad",
 ];
 const GUARDADO = "agenda:chat";
+
+const DICTAR_EN_APP = `intent://dictar#Intent;scheme=agendavichen;package=com.vichen.agenda;S.browser_fallback_url=${encodeURIComponent(
+  "https://strong-dasik-3863b9.netlify.app/asistente?sindictado=1",
+)};end`;
+
+/** Si la agenda está abierta dentro de la app de Android (la app la abre con ?app=android). */
+function esAppAndroid(): boolean {
+  try {
+    return sessionStorage.getItem("agenda:app") === "android" || document.referrer.startsWith("android-app://com.vichen.agenda");
+  } catch {
+    return false;
+  }
+}
 
 export function Asistente() {
   const router = useRouter();
@@ -117,6 +138,8 @@ export function Asistente() {
   const [escuchando, setEscuchando] = useState(false);
   const [hayMic, setHayMic] = useState(true);
   const [aviso, setAviso] = useState<string | null>(null);
+  // Si Chrome no deja usar el micrófono: "pedir" = se puede pedir de nuevo; "bloqueado" = hay que habilitarlo a mano.
+  const [permiso, setPermiso] = useState<null | "pedir" | "bloqueado">(null);
   const rec = useRef<Reconocedor | null>(null);
   const dicho = useRef("");
   const fin = useRef<HTMLDivElement>(null);
@@ -181,6 +204,11 @@ export function Asistente() {
   );
 
   const escuchar = useCallback(() => {
+    // En la app de Android se dicta con el dictado de Google del teléfono (no pide permisos a Chrome).
+    if (esAppAndroid()) {
+      window.location.href = DICTAR_EN_APP;
+      return;
+    }
     const r = crearReconocedor();
     if (!r) {
       setHayMic(false);
@@ -207,10 +235,15 @@ export function Asistente() {
     };
     r.onerror = (e) => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-        setHayMic(false);
-        setAviso(
-          "Necesito permiso para el micrófono. También podés escribir o usar el dictado del teclado.",
-        );
+        const nav = navigator as Navigator & { permissions?: { query: (q: { name: string }) => Promise<{ state: string }> } };
+        if (nav.permissions)
+          nav.permissions
+            .query({ name: "microphone" })
+            .then((x) => setPermiso(x.state === "denied" ? "bloqueado" : "pedir"))
+            .catch(() => setPermiso("pedir"));
+        else setPermiso("pedir");
+      } else if (e.error === "audio-capture") {
+        setAviso("No encuentro el micrófono del teléfono. Probá de nuevo o escribime.");
       }
       setEscuchando(false);
     };
@@ -225,10 +258,36 @@ export function Asistente() {
       r.start();
       setEscuchando(true);
       setAviso(null);
+      setPermiso(null);
     } catch {
       setAviso("Tocá el micrófono para hablar.");
     }
   }, [enviar]);
+
+  // Volviendo del dictado de la app de Android: lo dicho llega en ?dicho= y se manda solo.
+  const recibido = useRef(false);
+  useEffect(() => {
+    const d = params.get("dicho");
+    if (d && listos.current && !recibido.current) {
+      recibido.current = true;
+      router.replace("/asistente", { scroll: false });
+      enviar(d);
+    } else if (params.get("sindictado") === "1") {
+      router.replace("/asistente", { scroll: false });
+      setAviso("Este teléfono no tiene el dictado de Google. Podés escribirme o usar el micrófono del teclado.");
+    }
+  }, [params, enviar, router]);
+
+  async function pedirPermiso() {
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      s.getTracks().forEach((t) => t.stop());
+      setPermiso(null);
+      escuchar();
+    } catch {
+      setPermiso("bloqueado");
+    }
+  }
 
   // Desde el botón del medio: arranca escuchando.
   const arranco = useRef(false);
@@ -458,6 +517,36 @@ export function Asistente() {
       {/* ── Para escribir o hablar ─────────────────────────────────── */}
       <div className="fixed inset-x-3 bottom-[calc(max(12px,env(safe-area-inset-bottom))+66px)] z-30 lg:bottom-6 lg:left-[292px] lg:right-10">
         <div className="mx-auto max-w-xl lg:max-w-3xl">
+          {permiso && (
+            <div className="mb-2 rounded-2xl border border-aviso/30 bg-aviso-suave px-3.5 py-3 text-[13.5px] leading-relaxed text-tinta">
+              {permiso === "pedir" ? (
+                <>
+                  <p>Para hablarme, Chrome tiene que dejarme usar el micrófono.</p>
+                  <button type="button" onClick={pedirPermiso} className="boton boton-primario mt-2 w-full !h-10">
+                    <Mic className="h-4 w-4" /> Dar permiso al micrófono
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="font-semibold">Chrome tiene el micrófono bloqueado para la agenda.</p>
+                  <ol className="mt-1.5 space-y-1">
+                    <li>
+                      <b>1.</b> Abrí <b>Chrome</b> → <b>⋮</b> → <b>Configuración</b> → <b>Configuración de sitios</b> → <b>Micrófono</b>.
+                    </li>
+                    <li>
+                      <b>2.</b> Buscá <b>strong-dasik-3863b9.netlify.app</b> y poné <b>Permitir</b>.
+                    </li>
+                    <li>
+                      <b>3.</b> Si sigue igual: Ajustes del teléfono → <b>Apps</b> → <b>Chrome</b> → <b>Permisos</b> → <b>Micrófono</b> → Permitir.
+                    </li>
+                  </ol>
+                  <button type="button" onClick={pedirPermiso} className="boton mt-2 w-full !h-10">
+                    Ya lo habilité, probar de nuevo
+                  </button>
+                </>
+              )}
+            </div>
+          )}
           {aviso && (
             <p className="mb-2 rounded-2xl bg-aviso-suave px-3 py-2 text-[13.5px] text-aviso">
               {aviso}

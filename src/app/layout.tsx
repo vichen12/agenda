@@ -39,7 +39,16 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es-AR" className={outfit.variable}>
-      <body>{children}</body>
+      <body>
+        {/* Si la abre la app de Android (?app=android), el micrófono usa el dictado del teléfono. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              'try{if(/[?&]app=android/.test(location.search)||document.referrer.indexOf("android-app://com.vichen.agenda")===0)sessionStorage.setItem("agenda:app","android")}catch(e){}',
+          }}
+        />
+        {children}
+      </body>
     </html>
   );
 }

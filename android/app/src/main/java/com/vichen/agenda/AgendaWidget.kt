@@ -45,7 +45,7 @@ class AgendaWidget : AppWidgetProvider() {
         }
 
         fun abrirAgenda(context: Context, ruta: String = ""): Intent =
-            Intent(Intent.ACTION_VIEW, Uri.parse(Almacen.INICIO + ruta)).apply {
+            Intent(Intent.ACTION_VIEW, Uri.parse(Almacen.INICIO + (ruta.ifEmpty { "?app=android" }))).apply {
                 setClassName(context, "com.google.androidbrowserhelper.trusted.LauncherActivity")
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }

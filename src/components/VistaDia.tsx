@@ -9,6 +9,7 @@ import type { Calendario, Hueco, ItemAgenda, PendienteFila } from "@/lib/tipos";
 import { HABLAR } from "./secciones";
 import { Chip, type Tono } from "./Chip";
 import { EditorEvento } from "./EditorEvento";
+import { DiaPorHora } from "./DiaPorHora";
 import { Item } from "./Item";
 import { ResumenTarjeta } from "./ResumenTarjeta";
 import { huella } from "@/lib/huella";
@@ -49,6 +50,15 @@ export function VistaDia(p: {
   const ahora = useAhora();
   const [editor, setEditor] = useState<{ abierto: boolean; item: ItemAgenda | null }>({ abierto: false, item: null });
   const [mostrarRutina, setMostrarRutina] = useState(false);
+  // Ver el día por hora (cuadritos) o como lista; se acuerda de lo último que elegiste.
+  const [porHora, setPorHora] = useState(true);
+  useEffect(() => {
+    if (localStorage.getItem("agenda:vista-dia") === "lista") setPorHora(false);
+  }, []);
+  const elegirVista = (h: boolean) => {
+    setPorHora(h);
+    localStorage.setItem("agenda:vista-dia", h ? "horas" : "lista");
+  };
 
   const visibles = p.items.filter((i) => mostrarRutina || i.origen !== "rutina" || i.subtipo !== "descanso");
   const cosas = p.items.filter((i) => i.origen !== "rutina" && i.tipo !== "descanso");
@@ -189,7 +199,24 @@ export function VistaDia(p: {
       <section {...entra(0.18)} className="anim-entrar mt-8">
         <div className="flex items-baseline justify-between">
           <h2 className="rotulo">{p.esHoy ? "Tu día" : "Ese día"}</h2>
-          {visibles.length > 0 && <span className="mb-2.5 text-xs text-tenue">{visibles.length} en la lista</span>}
+          {visibles.length > 0 && (
+            <div className="mb-2.5 flex rounded-full border border-linea bg-white p-0.5 text-[12.5px] font-medium" role="group" aria-label="Cómo ver el día">
+              {[
+                { h: true, t: "Por hora" },
+                { h: false, t: "Lista" },
+              ].map((o) => (
+                <button
+                  key={o.t}
+                  type="button"
+                  aria-pressed={porHora === o.h}
+                  onClick={() => elegirVista(o.h)}
+                  className={`rounded-full px-3 py-1 transition ${porHora === o.h ? "bg-tinta text-white" : "text-suave"}`}
+                >
+                  {o.t}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         {visibles.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-[28px] border-2 border-dashed border-linea bg-hundido/60 px-6 py-12 text-center">
@@ -200,6 +227,8 @@ export function VistaDia(p: {
               <MessageCircle className="h-4 w-4" /> Contarle a Claude
             </Link>
           </div>
+        ) : porHora ? (
+          <DiaPorHora items={visibles} dia={p.dia} ahora={p.esHoy ? ahora : undefined} onTocar={(x) => setEditor({ abierto: true, item: x })} />
         ) : (
           <div className="space-y-2.5">
             {visibles.map((it) => (

@@ -43,7 +43,9 @@ const EventoInput = z.object({
   notas: z.string().max(2000).nullable(),
   calendario_id: z.string().uuid().nullable(),
   aviso_min: z.number().int().min(0).max(10080).nullable(),
-  repetir: z.enum(["no", "diario", "semanal", "lunes_a_viernes", "mensual"]).optional(),
+  repetir: z.enum(["no", "diario", "semanal", "lunes_a_viernes", "fines_de_semana", "dias", "mensual"]).optional(),
+  dias_semana: z.array(z.enum(["lu", "ma", "mi", "ju", "vi", "sa", "do"])).max(7).nullable().optional(),
+  repetir_hasta: DIA.nullable().optional(),
 });
 
 export async function guardarEvento(input: z.infer<typeof EventoInput>): Promise<Res> {
@@ -77,7 +79,7 @@ export async function guardarEvento(input: z.infer<typeof EventoInput>): Promise
       const { reglaRepeticion } = await import("@/lib/acciones");
       const { error } = await sb
         .from("eventos")
-        .insert({ ...fila, user_id: userId, origen: "app", rrule: reglaRepeticion(e.repetir ?? "no", inicio, e.dia) });
+        .insert({ ...fila, user_id: userId, origen: "app", rrule: reglaRepeticion(e.repetir ?? "no", inicio, e.dia, { dias: e.dias_semana, hasta: e.repetir_hasta }) });
       if (error) throw new Error(error.message);
     }
     return listo();
