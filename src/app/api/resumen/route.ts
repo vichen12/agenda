@@ -10,10 +10,12 @@ import { fmtDiaLargo, hoy, lunesDe, sumarDias } from "@/lib/tiempo";
 
 export const maxDuration = 60;
 
-type Alcance = "dia" | "semana" | "mes";
+// "proximos" = hoy y los 6 días que siguen (la semana que tenés por delante, para Hoy).
+type Alcance = "dia" | "semana" | "mes" | "proximos";
 
 function rango(alcance: Alcance, base: string): [string, string] {
   if (alcance === "dia") return [base, base];
+  if (alcance === "proximos") return [base, sumarDias(base, 6)];
   if (alcance === "semana") {
     const l = lunesDe(base);
     return [l, sumarDias(l, 6)];
@@ -28,7 +30,7 @@ export async function POST(req: Request) {
   const s = await sesionApi();
   if (!s) return Response.json({ error: "Sin sesión" }, { status: 401 });
   const cuerpo = (await req.json().catch(() => ({}))) as { alcance?: string; dia?: string };
-  const alcance: Alcance = cuerpo.alcance === "semana" || cuerpo.alcance === "mes" ? cuerpo.alcance : "dia";
+  const alcance: Alcance = cuerpo.alcance === "semana" || cuerpo.alcance === "mes" || cuerpo.alcance === "proximos" ? cuerpo.alcance : "dia";
   const ahora = new Date();
   const base = cuerpo.dia && /^\d{4}-\d{2}-\d{2}$/.test(cuerpo.dia) ? cuerpo.dia : hoy(ahora);
   const [desde, hasta] = rango(alcance, base);
@@ -57,9 +59,9 @@ export async function POST(req: Request) {
     } else {
       tramos = dias.map((d) => ({ etiqueta: fmtDiaLargo(d.dia), items: d.items, libreMin: d.libreMin }));
     }
-    const datos = datosResumen({ ahora, alcance, tramos, pendientes: pend.filter((p) => !p.vence || p.vence <= hasta) });
+    const datos = datosResumen({ ahora, alcance: alcance === "proximos" ? "semana" : alcance, tramos, pendientes: pend.filter((p) => !p.vence || p.vence <= hasta) });
     const firma = createHash("sha256").update(JSON.stringify(datos)).digest("hex").slice(0, 32);
-    const clave = `${alcance}:${desde}`;
+    const clave = `${alcance}:${desde}`; // "proximos:…" queda aparte de "semana:…"
 
     // ¿Ya está hecho con estos mismos datos? (Si la tabla todavía no existe, se sigue sin guardar.)
     const { data: guardado } = await s.sb.from("resumenes").select("firma,datos").eq("user_id", s.userId).eq("clave", clave).maybeSingle();

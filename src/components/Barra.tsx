@@ -76,9 +76,14 @@ export function Barra() {
             <Settings2 className="h-5 w-5" />
           </Link>
           <BotonDescargar className="shrink-0" />
-          <Link href="/" className="min-w-0 flex-1 pl-1">
+          <button
+            type="button"
+            onClick={() => window.__sincronizarStoka?.(true)}
+            aria-label="Actualizar STOKA ahora"
+            className="min-w-0 flex-1 rounded-2xl py-1 pl-1 text-left active:bg-hundido"
+          >
             <LineaStoka porDefecto="tu día" corta />
-          </Link>
+          </button>
         </div>
       </footer>
 

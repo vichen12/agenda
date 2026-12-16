@@ -14,8 +14,8 @@ export async function GET(req: Request) {
   const ahora = new Date();
   const d0 = hoy(ahora);
   const d1 = sumarDias(d0, 1);
-  // La app de Android muestra también los días que siguen (?dias=4 → hoy y 3 más).
-  const cuantos = Math.min(7, Math.max(2, Number(new URL(req.url).searchParams.get("dias")) || 2));
+  // La app de Android pide los días que siguen (?dias=…): le damos la semana entera, hoy y 6 más.
+  const cuantos = new URL(req.url).searchParams.has("dias") ? 7 : 2;
   const dn = sumarDias(d0, cuantos - 1);
   const [ag, pend] = await Promise.all([cargarAgenda(u.sb, u.userId, d0, dn), cargarPendientes(u.sb, u.userId, ["bandeja"])]);
   const dias = porDia(ag.items, d0, dn);

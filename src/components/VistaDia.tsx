@@ -41,6 +41,8 @@ export function VistaDia(p: {
   saludo: string;
   items: ItemAgenda[];
   manana: ItemAgenda[];
+  /** Los 6 días después de este, para «Tu semana». */
+  semana: { dia: string; items: ItemAgenda[] }[];
   pendientes: PendienteFila[];
   huecos: Hueco[];
   calendarios: Calendario[];
@@ -55,6 +57,16 @@ export function VistaDia(p: {
   useEffect(() => {
     if (localStorage.getItem("agenda:vista-dia") === "lista") setPorHora(false);
   }, []);
+  // Arriba de Hoy, el resumen de la semana que viene (o el de hoy, si lo elegís).
+  const [resumenSemana, setResumenSemana] = useState(true);
+  useEffect(() => {
+    if (localStorage.getItem("agenda:resumen") === "hoy") setResumenSemana(false);
+  }, []);
+  const elegirResumen = (semana: boolean) => {
+    setResumenSemana(semana);
+    localStorage.setItem("agenda:resumen", semana ? "semana" : "hoy");
+  };
+  const [verHoyIgual, setVerHoyIgual] = useState(false);
   const elegirVista = (h: boolean) => {
     setPorHora(h);
     localStorage.setItem("agenda:vista-dia", h ? "horas" : "lista");
@@ -68,7 +80,19 @@ export function VistaDia(p: {
   const relativo = diaRelativo(p.dia);
   const titulo = p.esHoy ? `${p.saludo}.` : relativo === "mañana" || relativo === "ayer" ? relativo : fmtDiaLargo(p.dia).split(" ").slice(0, 2).join(" ");
   const cuando = p.esHoy ? "hoy" : relativo === "mañana" || relativo === "ayer" ? relativo : "ese día";
-  const frase = cosas.length
+  // Hoy ya no queda nada por hacer: se muestra mañana para que te organices.
+  const restantes = cosas.filter((i) => i.todoElDia || (ahora ? new Date(i.fin) > ahora : true));
+  const diaTerminado = p.esHoy && !!ahora && restantes.length === 0;
+  const mananaCosas = p.manana.filter((i) => i.tipo !== "descanso");
+  const primeraManana = mananaCosas.find((i) => !i.todoElDia);
+  const mostrarManana = diaTerminado && !verHoyIgual;
+  const frase = diaTerminado
+    ? `${cosas.length ? "Por hoy ya está todo." : "Hoy no tenés nada más."} Mañana ${
+        mananaCosas.length
+          ? `tenés ${mananaCosas.length} ${mananaCosas.length === 1 ? "cosa" : "cosas"}${primeraManana ? `, la primera a las ${fmtHora(new Date(primeraManana.inicio))}` : ""}.`
+          : "lo tenés libre."
+      }`
+    : cosas.length
     ? `${p.esHoy || relativo === "mañana" ? "Tenés" : relativo === "ayer" ? "Tuviste" : "Tenés"} ${cosas.length} ${cosas.length === 1 ? "cosa" : "cosas"} ${cuando}${libre ? ` y quedás libre desde las ${fmtHora(new Date(libre.inicio))}.` : "."}`
     : `No tenés nada cargado ${cuando}. Contame qué tenés y lo ordeno.`;
 
@@ -157,7 +181,36 @@ export function VistaDia(p: {
         </Link>
       )}
       <div className="mt-3">
-        <ResumenTarjeta alcance="dia" dia={p.dia} firmaLocal={huella([...p.items.map((i) => i.clave + i.inicio + i.titulo), ...p.pendientes.map((x) => x.id)])} />
+        {p.esHoy && (
+          <div className="mb-2 flex items-center justify-between">
+            <span className="rotulo !mb-0">{resumenSemana ? "Tu semana, de un vistazo" : "Tu día, de un vistazo"}</span>
+            <div className="flex rounded-full border border-linea bg-white p-0.5 text-[12.5px] font-medium" role="group" aria-label="Qué resumen ver">
+              {[
+                { v: true, t: "Semana" },
+                { v: false, t: "Hoy" },
+              ].map((o) => (
+                <button
+                  key={o.t}
+                  type="button"
+                  aria-pressed={resumenSemana === o.v}
+                  onClick={() => elegirResumen(o.v)}
+                  className={`rounded-full px-3 py-1 transition ${resumenSemana === o.v ? "bg-tinta text-white" : "text-suave"}`}
+                >
+                  {o.t}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {p.esHoy && resumenSemana ? (
+          <ResumenTarjeta
+            alcance="proximos"
+            dia={p.dia}
+            firmaLocal={huella([...p.items, ...p.semana.flatMap((d) => d.items)].map((i) => i.clave + i.inicio + i.titulo))}
+          />
+        ) : (
+          <ResumenTarjeta alcance="dia" dia={p.dia} firmaLocal={huella([...p.items.map((i) => i.clave + i.inicio + i.titulo), ...p.pendientes.map((x) => x.id)])} />
+        )}
       </div>
 
       {/* ── Tres números ─────────────────────────────────────────────── */}
@@ -198,8 +251,8 @@ export function VistaDia(p: {
       {/* ── El día ───────────────────────────────────────────────────── */}
       <section {...entra(0.18)} className="anim-entrar mt-8">
         <div className="flex items-baseline justify-between">
-          <h2 className="rotulo">{p.esHoy ? "Tu día" : "Ese día"}</h2>
-          {visibles.length > 0 && (
+          <h2 className="rotulo">{mostrarManana ? `Mañana, ${fmtDiaLargo(sumarDias(p.dia, 1)).split(" ").slice(0, 2).join(" ")}` : p.esHoy ? "Tu día" : "Ese día"}</h2>
+          {(mostrarManana ? p.manana.length > 0 : visibles.length > 0) && (
             <div className="mb-2.5 flex rounded-full border border-linea bg-white p-0.5 text-[12.5px] font-medium" role="group" aria-label="Cómo ver el día">
               {[
                 { h: true, t: "Por hora" },
@@ -218,7 +271,29 @@ export function VistaDia(p: {
             </div>
           )}
         </div>
-        {visibles.length === 0 ? (
+        {diaTerminado && (
+          <button
+            type="button"
+            onClick={() => setVerHoyIgual((v) => !v)}
+            className="mb-2.5 flex w-full items-center justify-between rounded-2xl bg-ok-suave px-3.5 py-2.5 text-left text-[13.5px] font-medium text-ok"
+          >
+            <span>{mostrarManana ? "Por hoy no te queda nada: te muestro mañana." : "Estás viendo lo de hoy."}</span>
+            <span className="shrink-0 underline underline-offset-2">{mostrarManana ? "Ver hoy" : "Ver mañana"}</span>
+          </button>
+        )}
+        {mostrarManana ? (
+          p.manana.length === 0 ? (
+            <p className="tarjeta !rounded-[24px] px-4 py-5 text-suave">Mañana no tenés nada cargado. Contale a Claude qué tenés y lo ordeno.</p>
+          ) : porHora ? (
+            <DiaPorHora items={p.manana} dia={sumarDias(p.dia, 1)} onTocar={(x) => setEditor({ abierto: true, item: x })} />
+          ) : (
+            <div className="space-y-2.5">
+              {p.manana.map((it) => (
+                <Item key={it.clave} it={it} onTocar={(x) => setEditor({ abierto: true, item: x })} />
+              ))}
+            </div>
+          )
+        ) : visibles.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-[28px] border-2 border-dashed border-linea bg-hundido/60 px-6 py-12 text-center">
             <Chip Icono={Sun} tono="ambar" tamano="lg" className="!h-16 !w-16 !rounded-3xl [&>svg]:!h-8 [&>svg]:!w-8" />
             <p className="text-lg font-semibold">Nada por ahora</p>
@@ -236,37 +311,47 @@ export function VistaDia(p: {
             ))}
           </div>
         )}
-        {hayRutinaOculta && (
+        {hayRutinaOculta && !mostrarManana && (
           <button onClick={() => setMostrarRutina((v) => !v)} className="mt-2 w-full py-2 text-center text-sm font-medium text-suave hover:text-tinta">
             {mostrarRutina ? "Ocultar horas de dormir" : "Mostrar horas de dormir"}
           </button>
         )}
       </section>
 
-      {p.esHoy && (
-        <section {...entra(0.22)} className="anim-entrar mt-8">
-          <h2 className="rotulo">Mañana</h2>
-          <div className="tarjeta overflow-hidden !rounded-[24px]">
-            {p.manana.length === 0 ? (
-              <p className="px-4 py-4 text-suave">Nada por ahora.</p>
-            ) : (
-              <ul className="divide-y divide-linea">
-                {p.manana.slice(0, 5).map((it) => (
-                  <li key={it.clave} className="flex items-center gap-3 px-4 py-3.5">
-                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: it.calendario.color }} />
-                    <span className="w-12 shrink-0 text-sm font-semibold tabular-nums">{it.todoElDia ? "Día" : fmtHora(new Date(it.inicio))}</span>
-                    <span className="truncate font-medium">{it.titulo}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <Link href={`/?dia=${sumarDias(p.dia, 1)}`} className="flex items-center justify-between border-t border-linea px-4 py-3 text-sm font-medium text-acento-hondo hover:bg-hundido">
-              {p.manana.length > 5 ? `Ver las ${p.manana.length} cosas` : "Ver mañana"}
-              <ChevronRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </section>
-      )}
+      {/* ── Lo que tenés cada día de la semana que viene ─────────────── */}
+      <section {...entra(0.22)} className="anim-entrar mt-8">
+        <h2 className="rotulo">{p.esHoy ? "Tu semana" : "Los días que siguen"}</h2>
+        <div className="tarjeta divide-y divide-linea overflow-hidden !rounded-[24px]">
+          {p.semana.map(({ dia, items }) => {
+            const rel = diaRelativo(dia);
+            const nombre = rel === "mañana" ? "Mañana" : fmtDiaLargo(dia).split(" ").slice(0, 2).join(" ");
+            const cosasDia = items.filter((i) => i.tipo !== "descanso");
+            return (
+              <Link key={dia} href={`/?dia=${dia}`} className="block px-4 py-3.5 active:bg-hundido">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold first-letter:uppercase">{nombre}</span>
+                  <span className="flex items-center gap-1 text-[12.5px] text-tenue">
+                    {cosasDia.length ? `${cosasDia.length} ${cosasDia.length === 1 ? "cosa" : "cosas"}` : "Libre"}
+                    <ChevronRight className="h-4 w-4" />
+                  </span>
+                </div>
+                {cosasDia.length > 0 && (
+                  <ul className="mt-1.5 space-y-1">
+                    {cosasDia.slice(0, 4).map((it) => (
+                      <li key={it.clave} className="flex items-center gap-2.5 text-[14px]">
+                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: it.calendario.color }} />
+                        <span className="w-11 shrink-0 tabular-nums text-suave">{it.todoElDia ? "Día" : fmtHora(new Date(it.inicio))}</span>
+                        <span className="truncate">{it.titulo}</span>
+                      </li>
+                    ))}
+                    {cosasDia.length > 4 && <li className="pl-[4.4rem] text-[12.5px] text-tenue">y {cosasDia.length - 4} más</li>}
+                  </ul>
+                )}
+              </Link>
+            );
+          })}
+        </div>
+      </section>
 
       <EditorEvento
         abierto={editor.abierto}

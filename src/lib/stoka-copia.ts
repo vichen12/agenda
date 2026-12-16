@@ -7,7 +7,8 @@ import { supabaseAdmin } from "./supabase";
 import { hoy, sumarDias } from "./tiempo";
 import type { EventoExterno } from "./tipos";
 
-export const VIEJA_MS = 5 * 60 * 1000;
+// Una reunión nueva en STOKA tiene que aparecer enseguida: la copia se renueva si tiene más de 45 s.
+export const VIEJA_MS = 45 * 1000;
 
 export interface Copia {
   eventos: EventoExterno[];

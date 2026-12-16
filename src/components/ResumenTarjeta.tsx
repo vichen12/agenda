@@ -13,11 +13,11 @@ interface Datos {
 // Lo ya traído en esta visita: al ir y volver entre secciones no se vuelve a pedir.
 const memoria = new Map<string, Datos>();
 
-export function ResumenTarjeta({ alcance, dia, firmaLocal }: { alcance: "dia" | "semana" | "mes"; dia: string; firmaLocal: string }) {
+export function ResumenTarjeta({ alcance, dia, firmaLocal }: { alcance: "dia" | "semana" | "mes" | "proximos"; dia: string; firmaLocal: string }) {
   const clave = `${alcance}:${dia}:${firmaLocal}`;
   const [datos, setDatos] = useState<Datos | null>(() => memoria.get(clave) ?? null);
   const [error, setError] = useState<{ texto: string; sinClave: boolean } | null>(null);
-  const [abierto, setAbierto] = useState(alcance === "dia");
+  const [abierto, setAbierto] = useState(alcance === "dia" || alcance === "proximos");
 
   const pedir = useCallback(async () => {
     setError(null);

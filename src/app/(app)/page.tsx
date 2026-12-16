@@ -17,8 +17,9 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ di
   const ahora = new Date();
   const dia = q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : hoy(ahora);
   const manana = sumarDias(dia, 1);
-  const [ag, pend] = await Promise.all([cargarAgenda(sb, userId, dia, manana), cargarPendientes(sb, userId)]);
-  const dias = porDia(ag.items, dia, manana);
+  const finSemana = sumarDias(dia, 6);
+  const [ag, pend] = await Promise.all([cargarAgenda(sb, userId, dia, finSemana), cargarPendientes(sb, userId)]);
+  const dias = porDia(ag.items, dia, finSemana);
   const huecos = huecosDelDia(dia, dias.get(dia) ?? [], {
     desde: ag.prefs.dia_desde,
     hasta: ag.prefs.dia_hasta,
@@ -32,6 +33,10 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ di
       saludo={saludo(ahora)}
       items={dias.get(dia) ?? []}
       manana={(dias.get(manana) ?? []).filter((i) => i.origen !== "rutina")}
+      semana={Array.from({ length: 6 }, (_, n) => {
+        const d = sumarDias(dia, n + 1);
+        return { dia: d, items: (dias.get(d) ?? []).filter((i) => i.origen !== "rutina") };
+      })}
       pendientes={pend.filter((p) => p.estado === "bandeja" && p.vence && p.vence <= dia)}
       huecos={huecos}
       calendarios={ag.calendarios}
